@@ -1,0 +1,39 @@
+// Origen: specs/001-login/spec.md (FR-014, SC-004) · tasks.md (T007)
+// Regla de estructura: cada componente de las carpetas indicadas va en cuatro archivos con el mismo nombre
+// (`.ts`, `.html`, `.scss` y `.spec.ts`), sin plantilla ni estilos en línea.
+// Uso: node tools/check-component-files.mjs [carpeta ...]   (por defecto, las carpetas de `STRUCTURE_DIRS`)
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, relative } from 'node:path';
+
+/** Carpetas que ya cumplen la regla; se agregan a medida que se migran (spec 001 y 002). */
+const STRUCTURE_DIRS = ['src/app/features/auth'];
+
+const roots = process.argv.slice(2).length ? process.argv.slice(2) : STRUCTURE_DIRS;
+
+function* tsFiles(dir) {
+  for (const name of readdirSync(dir)) {
+    const path = join(dir, name);
+    if (statSync(path).isDirectory()) yield* tsFiles(path);
+    else if (name.endsWith('.ts') && !name.endsWith('.spec.ts')) yield path;
+  }
+}
+
+const problems = [];
+for (const root of roots) {
+  for (const file of tsFiles(root)) {
+    const source = readFileSync(file, 'utf8');
+    if (!source.includes('@Component(')) continue;
+    const base = file.slice(0, -3);
+    for (const ext of ['.html', '.scss', '.spec.ts']) {
+      if (!existsSync(base + ext)) problems.push(`${relative('.', file)}: falta ${relative('.', base + ext)}`);
+    }
+    if (/\btemplate:\s*[`'"]/.test(source)) problems.push(`${relative('.', file)}: plantilla en línea (usar templateUrl)`);
+    if (/\bstyles:\s*[`'"[]/.test(source)) problems.push(`${relative('.', file)}: estilos en línea (usar styleUrl)`);
+  }
+}
+
+if (problems.length) {
+  console.error('Estructura de componentes incumplida:\n' + problems.map((p) => '  - ' + p).join('\n'));
+  process.exit(1);
+}
+console.log(`Estructura de componentes correcta en: ${roots.join(', ')}`);

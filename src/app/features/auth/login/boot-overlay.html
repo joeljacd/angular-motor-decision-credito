@@ -1,0 +1,11 @@
+<ui-card padding="lg">
+  <div class="brand">
+    <div class="logo">BA</div>
+    <div class="titles"><span class="bank">{{ 'app.bank' | t }}</span><span class="app">{{ 'app.name' | t }}</span></div>
+  </div>
+  <div>
+    <div class="title">{{ 'boot.title' | t }}</div>
+    <div class="step" aria-live="polite">{{ step() }}</div>
+  </div>
+  <ui-progress-bar mode="fill" [height]="6" />
+</ui-card>

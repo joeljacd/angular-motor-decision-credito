@@ -16,72 +16,7 @@ const FLOW_STEPS = ['1', '2', '3', '4'] as const;
   imports: [ReactiveFormsModule, UiButton, UiInput, UiFormField, UiAlert, UiIcon, UiBlueprint, BootOverlay, TPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './login-page.scss',
-  template: `
-    <div class="page">
-      <aside class="hero" aria-hidden="false">
-        <div class="brand">
-          <span class="logo" uiBlueprint>BA</span>
-          <div class="titles">
-            <span class="bank">{{ 'app.bank' | t }}</span>
-            <span class="app">{{ 'app.name' | t }}</span>
-          </div>
-        </div>
-
-        <div class="pitch">
-          <span class="eyebrow">{{ 'login.hero.kicker' | t }}</span>
-          <h1>{{ 'login.hero.title' | t }}</h1>
-          <ol class="steps">
-            @for (n of flowSteps; track n) {
-              <li>
-                <span class="num">0{{ n }}</span>
-                <span class="step-title">{{ 'login.step' + n | t }}</span>
-                <span class="step-desc">{{ 'login.step' + n + '.d' | t }}</span>
-              </li>
-            }
-          </ol>
-        </div>
-
-        <span class="legal">{{ 'login.hero.footer' | t }}</span>
-      </aside>
-
-      <section class="panel">
-        <button ui-button size="sm" class="theme-btn" (click)="theme.toggleMode()">
-          <ui-icon [name]="theme.isDark() ? 'sun' : 'moon'" [size]="16" />
-          {{ (theme.isDark() ? 'shell.theme.light' : 'shell.theme.dark') | t }}
-        </button>
-
-        <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-          <div>
-            <span class="kicker">{{ 'login.kicker' | t }}</span>
-            <h2>{{ 'login.title' | t }}</h2>
-            <p class="text-muted lead">{{ 'login.subtitle' | t }}</p>
-          </div>
-
-          <ui-form-field [label]="'login.user' | t" [hint]="demoHint()">
-            <ui-input formControlName="usuario" [prefix]="domainPrefix" [placeholder]="'login.userPlaceholder' | t" autocomplete="username" [mono]="true" />
-          </ui-form-field>
-
-          <ui-form-field [label]="'login.password' | t">
-            <ui-input type="password" formControlName="password" placeholder="••••••••" autocomplete="current-password" />
-          </ui-form-field>
-
-          @if (error()) {
-            <ui-alert tone="error">{{ error() }}</ui-alert>
-          }
-
-          <button ui-button variant="primary" size="lg" type="submit" uiBlueprint [block]="true" [loading]="loading()" [disabled]="loading()">
-            {{ (loading() ? 'login.submitting' : 'login.submit') | t }}
-          </button>
-
-          <div class="secure"><ui-icon name="lock" [size]="14" />{{ 'login.secure' | t }}</div>
-        </form>
-      </section>
-    </div>
-
-    @if (booting()) {
-      <app-boot-overlay [step]="bootStep()" />
-    }
-  `,
+  templateUrl: './login-page.html',
 })
 export class LoginPage implements OnDestroy {
   protected readonly config = inject(APP_CONFIG);

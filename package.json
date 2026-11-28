@@ -8,8 +8,9 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "build:dev": "ng build --configuration development",
-    "test:ci": "ng test --watch=false",
-    "format": "prettier --write \"src/**/*.{ts,html,scss}\""
+    "test:ci": "npm run lint:structure && ng test --watch=false",
+    "format": "prettier --write \"src/**/*.{ts,html,scss}\"",
+    "lint:structure": "node tools/check-component-files.mjs"
   },
   "private": true,
   "packageManager": "npm@10.9.9",

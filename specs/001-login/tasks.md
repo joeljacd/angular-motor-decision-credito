@@ -6,13 +6,13 @@ Formato: `- [ ] Tnnn [P] [USn] Descripción con ruta`. `[P]` = se puede hacer en
 
 ## Fase A — Estructura de cuatro archivos y pruebas (sin cambiar el comportamiento)
 
-- [ ] T001 [US1] Separar `features/auth/login/login-page.ts` en `login-page.ts` + `login-page.html` (plantilla con `templateUrl`) y mantener `login-page.scss` (FR-014).
-- [ ] T002 [P] [US1] Separar `features/auth/login/boot-overlay.ts` en `.ts`, `.html` y `.scss` (FR-014).
-- [ ] T003 [US1] `features/auth/login/login-page.spec.ts`: crea; campos vacíos no llaman al servicio; envío válido navega al destino; 401 muestra «incorrectas» y limpia la contraseña; error de servicio muestra otro mensaje; segundo envío ignorado; `returnUrl` externo ignorado; texto del demo solo con mocks (FR-004, FR-010, SC-001).
-- [ ] T004 [P] [US1] `features/auth/login/boot-overlay.spec.ts`: crea y muestra el paso recibido.
-- [ ] T005 [P] [US3] `core/auth/auth.guards.spec.ts`: `authGuard` redirige con `returnUrl`, `guestGuard` manda al inicio con sesión, `permissionGuard` manda a `/403` (FR-006, FR-010).
+- [x] T001 [US1] Separar `features/auth/login/login-page.ts` en `login-page.ts` + `login-page.html` (plantilla con `templateUrl`) y mantener `login-page.scss` (FR-014).
+- [x] T002 [P] [US1] Separar `features/auth/login/boot-overlay.ts` en `.ts`, `.html` y `.scss` (FR-014).
+- [x] T003 [US1] `features/auth/login/login-page.spec.ts`: crea; campos vacíos no llaman al servicio; envío válido navega al destino; 401 muestra «incorrectas» y limpia la contraseña; error de servicio muestra otro mensaje; segundo envío ignorado; `returnUrl` externo ignorado; texto del demo solo con mocks (FR-004, FR-010, SC-001).
+- [x] T004 [P] [US1] `features/auth/login/boot-overlay.spec.ts`: crea y muestra el paso recibido.
+- [x] T005 [P] [US3] `core/auth/auth.guards.spec.ts`: `authGuard` redirige con `returnUrl`, `guestGuard` manda al inicio con sesión, `permissionGuard` manda a `/403` (FR-006, FR-010).
 - [ ] T006 [P] [US2] Ampliar `core/auth/auth.service.spec.ts` (restore sin sesión, restore con token inválido, `firstAllowedScreen`, `logout`, `can`) para cubrir todas las ramas.
-- [ ] T007 [US1] Regla automática que falla si un componente de `features/auth` no tiene sus cuatro archivos (`tools/check-component-files.mjs` + `npm run lint:structure`), lista las excepciones y se ejecuta en `test:ci` (SC-004 de la spec 002 la reutiliza).
+- [x] T007 [US1] Regla automática que falla si un componente de `features/auth` no tiene sus cuatro archivos (`tools/check-component-files.mjs` + `npm run lint:structure`), lista las excepciones y se ejecuta en `test:ci` (SC-004 de la spec 002 la reutiliza).
 - [ ] T008 Textos del login por `i18n` (revisar que no queden cadenas sueltas en `login-page.html`) y cobertura ≥ 80 % de `features/auth` y `core/auth` (SC-004).
 
 **Punto de control A**: `npm run test:ci` y `npm run build` en verde; el login se ve y se comporta igual.
