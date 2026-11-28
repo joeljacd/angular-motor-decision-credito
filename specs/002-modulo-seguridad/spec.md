@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-28
 
-**Status**: Draft (bloqueada por decisiones de backend; ver «Preguntas abiertas»)
+**Status**: Draft (decisiones del equipo resueltas el 2026-11-28; el servicio de backend sigue pendiente, ver Assumptions)
 
 **Input**: «Lo primero es comenzar por el login y el módulo de seguridad. Separar cada componente en tres archivos (`.ts`, `.html`, estilos) y su `.spec` de pruebas.»
 
@@ -21,6 +21,10 @@ backend real y deja cada componente con sus cuatro archivos y sus pruebas.
   API para listar ni cambiar usuarios, ni «perfiles» con opciones de menú. El módulo de seguridad del backend es una spec posterior (decisión del 2026-11-27).
 - Q: ¿Qué se muestra mientras no exista ese servicio? → A: Las pantallas se construyen **contra un contrato propuesto** (`UsersApi`, `ProfilesApi`) con implementación simulada, y se conectan al backend cuando su spec lo defina. Las
   pantallas no cambian el contrato público actual del motor.
+- Q: ¿Perfiles o roles del motor? → A: **Se mantienen los perfiles**, con sus **opciones de menú, acciones y módulos**, y se agrega **otra capa en la misma pantalla** para los roles del motor
+  (**solicitar, aprobar, auditar**), que son los que el backend ya valida (`admin_role`). El perfil define qué ve y hace la persona en el portal; el rol define qué puede pedir, aprobar o auditar en el motor (FR-005, FR-012).
+- Q: ¿Los cambios de seguridad pasan por aprobación? → A: **No: son directos y quedan registrados en el historial** (quién, cuándo, qué cambió); sin solicitud (FR-007).
+- Q: ¿Se mantiene el alta de personas? → A: **Sí, como pantalla de pre-alta**: el administrador busca a la persona en el directorio (AD) y la da de alta; queda **pendiente de confirmar** hasta que entra con su login contra el AD, y entonces pasa a activa. Desde la misma pantalla se puede **inactivar aunque ya tenga usuario en el AD** (FR-013).
 - Q: ¿Los estados viajan como texto traducido o como código? → A: **Como código** (`ACTIVE`/`INACTIVE`); el portal los traduce (decisión de la spec 008 del backend).
 
 ## User Scenarios & Testing *(mandatory)*
@@ -74,8 +78,9 @@ Un administrador define qué opciones de menú y capacidades tiene cada perfil y
 1. **Given** la lista de perfiles, **When** busca por código, nombre, sección o estado, **Then** ve coincidencias y las opciones de cada perfil agrupadas.
 2. **Given** el formulario de perfil, **When** marca opciones y guarda, **Then** el perfil queda con exactamente esas opciones y el cambio se refleja en las personas asignadas.
 3. **Given** un perfil usado por personas activas, **When** intenta desactivarlo, **Then** se avisa a cuántas afecta y se pide confirmación.
+6. **Given** la capa de roles del motor dentro del perfil, **When** marca solicitar, aprobar o auditar, **Then** el perfil las guarda y la persona las recibe en su sesión; quitar «aprobar» al último perfil que la tiene se rechaza con el motivo.
 4. **Given** un código o nombre repetido, **When** guarda, **Then** el error se muestra en ese campo.
-5. **Given** que el cambio requiere aprobación (como el resto de la configuración del motor), **When** guarda, **Then** se crea una solicitud y se informa su número, sin aplicar nada hasta que otra persona la apruebe.
+5. **Given** un cambio de perfil o de estado, **When** guarda, **Then** se aplica de inmediato, queda en el historial (quién, cuándo, antes y después) y la pantalla lo refleja sin recargar.
 
 ### Edge Cases
 
@@ -95,16 +100,18 @@ Un administrador define qué opciones de menú y capacidades tiene cada perfil y
 - **FR-004**: Desactivar o reactivar a una persona MUST pedir confirmación, deshabilitarse para el propio usuario y para el último administrador activo, y reflejarse sin recargar.
 - **FR-005**: «Perfiles» MUST permitir crear, editar y desactivar perfiles con sus opciones agrupadas por sección y capacidades, validando código y nombre únicos.
 - **FR-006**: Los botones de cambio MUST mostrarse solo con la capacidad de administrar seguridad; la consulta se permite con la capacidad de auditar.
-- **FR-007**: Los cambios que el backend defina con aprobación MUST crear una solicitud y mostrar su número, sin aplicar el cambio localmente.
+- **FR-007**: Los cambios de seguridad (alta, estado, perfiles, roles) MUST ser directos y registrarse en el historial; el portal muestra el resultado del servicio y no aplica nada localmente antes de la respuesta.
 - **FR-008**: Los errores del servicio MUST llegar como código y mostrarse traducidos; los de validación se muestran en el campo.
 - **FR-009**: Todo texto MUST salir del servicio de textos (`i18n`).
 - **FR-010**: Cada componente de estas pantallas (página, diálogos, filas y subcomponentes) MUST tener **cuatro archivos**: `.ts`, `.html`, `.scss` y `.spec.ts`; el `.spec.ts` prueba al menos creación, cada rama de la plantilla y cada interacción.
+- **FR-012**: La pantalla de perfiles MUST tener una segunda capa con los roles del motor (solicitar, aprobar, auditar) y el portal MUST impedir dejar al motor sin ningún perfil con «aprobar» activo.
+- **FR-013**: «Usuarios» MUST ofrecer el alta (pre-alta): buscar en el directorio por usuario de red, elegir perfil y crear; la persona queda **pendiente** hasta su primer ingreso con el AD y entonces pasa a **activa**; cualquier persona, pendiente o activa, se puede **inactivar** (y reactivar).
 - **FR-011**: Los almacenes (`UsersStore`, `ProfilesStore`) MUST tener su propio `.spec.ts` (carga, error, filtrado, alta, cambio de estado, conflicto).
 
 ### Key Entities
 
-- **Usuario**: número interno (no se muestra), usuario de red, nombre, estado, perfil o rol, último acceso.
-- **Perfil**: código, nombre, descripción, estado, opciones y capacidades.
+- **Usuario**: número interno (no se muestra), usuario de red, nombre, estado (**pendiente**, activo, inactivo), perfil, último acceso.
+- **Perfil**: código, nombre, descripción, estado, opciones de menú, acciones y módulos, y roles del motor (solicitar, aprobar, auditar).
 - **Opción de menú / capacidad**: clave de pantalla o de acción (`cap.request`, `cap.approve`).
 
 ## Success Criteria *(mandatory)*
@@ -119,11 +126,10 @@ Un administrador define qué opciones de menú y capacidades tiene cada perfil y
 ## Assumptions
 
 - El servicio de usuarios y perfiles del backend es otra spec; hasta entonces se usa el simulador y el contrato es una **propuesta** que se confirma con el backend.
+- **Lo que el backend deberá ofrecer** (a registrar en su spec de seguridad): estado **pendiente** además de activo/inactivo en `app_user` (hoy solo `ACTIVE`/`INACTIVE`), pre-alta de personas con búsqueda en el directorio, perfiles con opciones y la relación perfil → roles del motor, e historial de los cambios de seguridad. Nada de esto cambia el contrato público actual.
 - La estructura de carpetas de la app (`core/`, `shared/ui/`, `layout/`, `features/`) y los aliases (`@core`, `@shared`, `@features`) se mantienen.
 - Los textos en español y el código en inglés, como hoy.
 
-## Preguntas abiertas (decisión del equipo; bloquean el `plan`)
+## Preguntas abiertas
 
-1. **Perfiles vs. roles del motor**: el backend gestiona **roles** (`admin_role`: solicitar, aprobar, auditar) y no «perfiles con opciones de menú». ¿Los perfiles del portal se **reemplazan** por esos roles (el menú sale de las capacidades), o se mantienen como una capa propia (un perfil = opciones de menú) que el backend deberá guardar?
-2. **Aprobación**: ¿los cambios de seguridad (activar/desactivar personas, editar perfiles) pasan por solicitud con aprobación de otra persona, como la configuración del motor, o son directos con registro en el historial?
-3. **Alta de personas**: hoy el registro se crea solo en el primer uso. ¿«Agregar usuario» (con búsqueda en el directorio) se mantiene como una pantalla de pre-alta, o se elimina y solo se administra el estado?
+Ninguna de decisión del equipo: perfiles, aprobación y alta están resueltas en Clarifications (2026-11-28). Pendiente solo lo que el backend deba ofrecer (ver Assumptions).

@@ -18,6 +18,9 @@ corrige lo que difiere de él y deja el login con su estructura de archivos y su
 
 - Q: ¿Contra qué servicio se autentica el portal? → A: **Auth de la plataforma del banco** (el mismo del gateway): `POST /auth/token` con `grant_type=password`, cliente público
   `credits-decision-engine-frontend` (sin secreto) y las credenciales del AD. Ese servicio valida contra el AD; el portal nunca guarda ni envía la contraseña a otro lugar (FR-002).
+- Q: ¿`.scss` o `.sass`? → A: **`.scss`** (el que ya usa todo el proyecto); cada componente: `.ts`, `.html`, `.scss` y `.spec.ts` (FR-014).
+- Q: ¿Cómo se mantiene la sesión? → A: **Con el refresh token del servicio de identidad** (vive 8 horas); no se vuelve a pedir la contraseña a los 15 minutos (FR-008).
+- Q: ¿Qué ve quien se autentica pero no tiene acceso al portal? → A: **Vuelve al login con el mensaje** de que no tiene acceso; no hay pantalla aparte (FR-005, User Story 2).
 - Q: ¿De dónde salen las capacidades del usuario? → A: Del **token** (`roles`) y de `GET /credits/decision-engine/api/v1/admin/me`, que devuelve `user`, `displayName`, `roles`, `canRequest`, `canApprove`,
   `canAudit` y `rolesSealValid` según la tabla de roles del motor. El portal **no inventa** permisos (FR-006).
 
@@ -53,7 +56,7 @@ Tras entrar, el menú y las rutas se arman con lo que el motor dice que la perso
 
 1. **Given** un usuario con `canRequest`, **When** entra, **Then** ve las pantallas de solicitar y no las exclusivas de aprobar, y viceversa.
 2. **Given** un usuario con solo `canAudit`, **When** entra, **Then** ve las pantallas de consulta (historial, integridad) en solo lectura.
-3. **Given** un usuario autenticado sin ningún rol de administración (token válido, `403` en `/admin/me`), **When** entra, **Then** ve la pantalla «sin acceso» con su nombre y la opción de cerrar sesión; no se muestra el menú.
+3. **Given** un usuario autenticado sin ningún rol de administración o inactivo (token válido, `403` en `/admin/me`), **When** entra, **Then** se descarta la sesión que se abrió, **vuelve al login** y ve el mensaje «no tiene acceso al portal»; no se muestra el menú ni se guarda sesión.
 4. **Given** `rolesSealValid=false`, **When** entra, **Then** ve un aviso visible de que la tabla de roles no está sellada y las acciones de aprobar quedan deshabilitadas.
 5. **Given** una ruta sin permiso escrita a mano, **When** navega, **Then** va a «sin permiso» (`/403`) y no a un error.
 
@@ -92,7 +95,7 @@ La sesión sigue al recargar la pestaña, se renueva sola mientras la persona tr
 - **FR-002**: La contraseña MUST viajar solo en esa llamada, por canal seguro, y no persistirse ni registrarse en ningún lugar; el campo se limpia tras cada intento.
 - **FR-003**: El portal MUST distinguir y mostrar de forma distinta: credenciales incorrectas (401/400 del servicio), cuenta sin acceso, error del servicio o de red.
 - **FR-004**: El portal MUST normalizar el usuario (minúsculas, sin espacios) y exigir ambos campos antes de llamar al servicio; un envío en curso bloquea otro.
-- **FR-005**: Tras iniciar sesión MUST consultar `GET …/admin/me` y construir las capacidades de la sesión con su respuesta; si responde `403` o `404`, la persona queda autenticada pero **sin acceso** (pantalla dedicada).
+- **FR-005**: Tras iniciar sesión MUST consultar `GET …/admin/me` y construir las capacidades de la sesión con su respuesta; si responde `403` o `404`, la sesión se descarta y se **vuelve al login con el mensaje de sin acceso**.
 - **FR-006**: Menú, rutas y botones MUST depender solo de las capacidades de la sesión (`canRequest`, `canApprove`, `canAudit`); nunca de datos locales editables.
 - **FR-007**: Con `rolesSealValid=false` el portal MUST mostrar el aviso y deshabilitar aprobar.
 - **FR-008**: El portal MUST enviar el token de acceso en cada llamada a la API, renovarlo con el refresh token antes de que venza o ante un `401`, una sola vez a la vez, y cerrar la sesión si la renovación falla.
@@ -125,11 +128,9 @@ La sesión sigue al recargar la pestaña, se renueva sola mientras la persona tr
 - Las personas usan el AD; las cuentas de servicio no inician sesión en el portal.
 - El portal corre detrás del gateway del banco, en el mismo dominio que la API (sin CORS especial).
 - Los textos existentes del login se conservan; solo cambian de lugar al servicio de textos si hoy están sueltos.
-- La estructura de archivos: `.ts`, `.html`, `.scss` y `.spec.ts` (ver pregunta abierta sobre `.scss` vs `.sass` más abajo).
+- La estructura de archivos: `.ts`, `.html`, `.scss` y `.spec.ts`.
 - Esta spec no incluye recuperación de contraseña ni cambio de contraseña: se hacen en el AD.
 
-## Preguntas abiertas (decisión del equipo)
+## Preguntas abiertas
 
-1. **Estilos**: el proyecto usa `.scss` en todo su código. ¿Se mantiene `.scss` (recomendado, sin migrar nada) o se pasa a `.sass` (sintaxis con sangría)?
-2. **Renovación de sesión**: ¿se usa el refresh token del servicio de identidad (recomendado: el portal ya lo recibe, 8 horas de vida) o se pide volver a iniciar sesión a los 15 minutos?
-3. **Usuario «sin acceso»**: ¿se muestra una pantalla propia con el mensaje (recomendado) o se vuelve al login con el error?
+Ninguna: las tres decisiones (estilos, renovación y usuario sin acceso) están resueltas en Clarifications (2026-11-28).
