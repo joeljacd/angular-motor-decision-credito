@@ -51,3 +51,26 @@ src/app/core/api/{users,profiles}.api.ts + mock + http (+ .spec.ts)
 
 - El servicio de seguridad del backend no existe: todo lo de la Fase C corre con simulador hasta su spec.
 - Perfil y rol pueden divergir (un perfil con «aprobar» cuyo rol del motor no existe): el servicio debe validarlo; el portal solo ofrece los roles que `/admin/me` reconoce.
+
+## Constitution Check
+
+Contra `.specify/memory/constitution.md` v1.0.0.
+
+| Principio | Estado | Cómo se cumple |
+|---|---|---|
+| P-I Spec y trazabilidad | ✅ Cumple | spec, plan y tareas en `specs/002-modulo-seguridad`; `Origen:` y trailers en cada cambio. |
+| P-II Cuatro archivos | ✅ Cumple | T001–T003 separan páginas y diálogos; T008 extiende `lint:structure` a `features/users` y `features/profiles`. |
+| P-III Capas y alias | ✅ Cumple | `features/users` y `features/profiles`; estado en `core/state`; contratos en `core/api`. |
+| P-IV Angular moderno | ✅ Cumple | standalone, OnPush, zoneless, signals; formularios reactivos tipados. |
+| P-V Contratos y datos | ✅ Cumple | `UsersApi`/`ProfilesApi` abstractas con simulador; **contrato propuesto** en `contracts/security-api.md`; estados como códigos. |
+| P-VI Seguridad | ✅ Cumple | botones de cambio solo con la capacidad del backend; cambios directos con historial; sin datos personales en logs. |
+| P-VII Textos y accesibilidad | ✅ Cumple | textos por `i18n`; tablas y diálogos con teclado y etiquetas. |
+| P-VIII Pruebas | ✅ Cumple | `.spec.ts` por componente y almacén; cobertura ≥ 80 % (T008, T027). |
+| P-IX Idioma y estilo | ✅ Cumple | código en inglés; textos de pantalla y documentación en español; `.scss`. |
+| P-X Calidad y entrega | ✅ Cumple | `lint:structure`, `test:ci` y `build` en cada punto de control; MR a `main`. |
+
+**Revisión posterior al diseño**: la Fase C depende de un servicio de backend que aún no existe; se corre con simulador y el contrato propuesto queda registrado (T013).
+
+## Complexity Tracking
+
+Sin incumplimientos que justificar.

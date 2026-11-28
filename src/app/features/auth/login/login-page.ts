@@ -8,6 +8,8 @@ import { ThemeService } from '@core/theme';
 import { ToastService, UiAlert, UiBlueprint, UiButton, UiFormField, UiIcon, UiInput } from '@shared/ui';
 import { BootOverlay } from './boot-overlay';
 
+// Origen: specs/001-login/spec.md (FR-004, FR-010, FR-014) · tasks.md (T001, T003)
+
 const BOOT_STEPS = ['boot.step1', 'boot.step2', 'boot.step3'] as const;
 const FLOW_STEPS = ['1', '2', '3', '4'] as const;
 

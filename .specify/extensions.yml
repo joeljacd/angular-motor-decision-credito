@@ -1,0 +1,39 @@
+# Hooks del ciclo spec-kit para este repositorio (los leen los skills /speckit-*).
+# optional: false = el agente lo ejecuta automáticamente; optional: true = solo lo sugiere.
+# Los comandos con punto se invocan con guion: speckit.validar → /speckit-validar
+installed: []
+settings:
+  auto_execute_hooks: true
+hooks:
+  after_tasks:
+    - extension: validar-spec
+      command: speckit.validar
+      enabled: true
+      optional: false
+      description: Valida spec, plan y tasks contra la constitución apenas se generan las tareas
+      prompt: Ejecutar validar-spec sobre la feature actual
+      condition: null
+  before_analyze:
+    - extension: validar-spec
+      command: speckit.validar
+      enabled: true
+      optional: true
+      description: Volver a validar si se corrigió algo después de /speckit-tasks
+      prompt: ¿Ejecutar validar-spec antes del análisis?
+      condition: null
+  before_implement:
+    - extension: validar-spec
+      command: speckit.validar
+      enabled: true
+      optional: false
+      description: Bloquea la implementación si la validación del ciclo tiene FAIL
+      prompt: Ejecutar validar-spec; si hay FAIL no implementar
+      condition: null
+  after_implement:
+    - extension: validar-spec
+      command: speckit.validar-codigo
+      enabled: true
+      optional: false
+      description: Verifica línea Origen y trailers Spec/Task antes del merge request
+      prompt: Ejecutar validar-spec --codigo contra main
+      condition: null

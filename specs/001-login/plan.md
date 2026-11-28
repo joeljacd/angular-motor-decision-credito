@@ -43,3 +43,26 @@ src/app/core/api/
 
 - La ruta de revocación del refresh token no está confirmada → T012 antes de T018.
 - `/admin/me` devuelve solo capacidades; las opciones de menú por perfil vienen de la spec 002 (contrato propuesto): mientras tanto el menú se arma con la capacidad y los permisos simulados.
+
+## Constitution Check
+
+Contra `.specify/memory/constitution.md` v1.0.0.
+
+| Principio | Estado | Cómo se cumple |
+|---|---|---|
+| P-I Spec y trazabilidad | ✅ Cumple | spec, plan y tareas en `specs/001-login`; líneas `Origen:` y trailers `Spec:`/`Task:` en cada cambio. |
+| P-II Cuatro archivos | ✅ Cumple | T001–T002 separan `login-page` y `boot-overlay`; `lint:structure` (T007) lo verifica en `features/auth`. |
+| P-III Capas y alias | ✅ Cumple | login en `features/auth`; sesión y guards en `core/auth`; HTTP en `core/api/http`. |
+| P-IV Angular moderno | ✅ Cumple | standalone, OnPush, zoneless, signals; formulario reactivo tipado. |
+| P-V Contratos y datos | ✅ Cumple | `AuthApi` abstracta con `MockAuthApi` y `HttpAuthApi`; contrato en `contracts/auth.md`; errores por código. |
+| P-VI Seguridad | ✅ Cumple | tokens en `sessionStorage`, `returnUrl` interno, capacidades de `/admin/me`, sin mocks en producción (T020). |
+| P-VII Textos y accesibilidad | ✅ Cumple | textos por `i18n` (T008); etiquetas, foco y `aria-live` en el login. |
+| P-VIII Pruebas | ✅ Cumple | `.spec.ts` por componente, guards y servicio; cobertura ≥ 80 % (T008, T021). |
+| P-IX Idioma y estilo | ✅ Cumple | código en inglés; comentarios y documentación en español; `.scss`. |
+| P-X Calidad y entrega | ✅ Cumple | `lint:structure`, `test:ci` y `build` en cada punto de control; MR a `main`. |
+
+**Revisión posterior al diseño**: sin cambios respecto de la evaluación inicial.
+
+## Complexity Tracking
+
+Sin incumplimientos que justificar.

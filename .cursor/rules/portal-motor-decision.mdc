@@ -1,0 +1,12 @@
+---
+description: Portal del Motor de Decisión (Angular) — SDD con spec-kit, estructura de componentes y trazabilidad
+alwaysApply: true
+---
+
+Lee `AGENTS.md` y `.specify/memory/constitution.md` antes de cualquier tarea y síguelos.
+
+- No implementes nada que no esté en `tasks.md` de la spec activa (`specs/NNN-*/`).
+- Cada componente en cuatro archivos: `.ts`, `.html`, `.scss`, `.spec.ts` (sin plantilla ni estilos en línea).
+- Código en inglés; comentarios, documentación y commits en español.
+- Cada `.ts` creado o modificado lleva `// Origen: specs/NNN-nombre/spec.md (FR-001) · tasks.md (T001)`; los commits llevan `Spec:` y `Task:`.
+- Antes de terminar: `npm run lint:structure`, `npm run test:ci` y `npm run build`.
