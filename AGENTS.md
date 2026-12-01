@@ -11,7 +11,7 @@ Este repositorio es el **portal de administración del Motor de Decisión de Cr�
 4. `README.md` (arquitectura, temas, mocks ↔ backend) y `docs/MIGRATION.md` (estado de las pantallas).
 5. El contrato del backend: `../ba-motor-credito-backend/docs/contratos/openapi.yaml` (lo aprobado manda; lo que falta es «contrato propuesto»).
 
-**Specs vigentes:** `001-login` (inicio de sesión y sesión) y `002-modulo-seguridad` (usuarios y perfiles). Rama de trabajo: `001-login`.
+**Specs vigentes:** `001-login` (inicio de sesión y sesión), `002-modulo-seguridad` (usuarios y perfiles) y `003-canales-productos` (maestros: canales, productos y combinaciones). `main` y `developer` incluyen 001 y 002; `developer` es la base de los nuevos desarrollos y cada spec trabaja en su rama `NNN-nombre` creada desde `developer`. Rama de trabajo: `003-canales-productos`.
 
 ## Comandos spec-kit
 
