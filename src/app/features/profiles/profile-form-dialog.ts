@@ -1,13 +1,5 @@
 import { DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  effect,
-  inject,
-  signal,
-  untracked,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { errorMessageKey, readApiError } from '@core/api/api-error';
 import { ProfileDraft } from '@core/api/profiles.api';
@@ -16,25 +8,9 @@ import { EngineRole, Profile } from '@core/auth/auth.models';
 import { OptionKey } from '@core/auth/permissions';
 import { I18nService, TPipe } from '@core/i18n';
 import { ProfilesStore } from '@core/state/profiles.store';
-import {
-  applyProfileSave,
-  canRemoveMember,
-  checkProfileSave,
-  leavesEngineWithoutApprover,
-  NEW_PROFILE_ID,
-  ProfileShape,
-  SecurityState,
-} from '@core/state/security-rules';
+import { applyProfileSave, canRemoveMember, checkProfileSave, leavesEngineWithoutApprover, NEW_PROFILE_ID, ProfileShape, SecurityState } from '@core/state/security-rules';
 import { UsersStore } from '@core/state/users.store';
-import {
-  ModalService,
-  ToastService,
-  UiAlert,
-  UiButton,
-  UiFormField,
-  UiInput,
-  UiModalFrame,
-} from '@shared/ui';
+import { ModalService, ToastService, UiAlert, UiButton, UiFormField, UiInput, UiModalFrame } from '@shared/ui';
 import { ProfileMembersPicker } from './profile-members-picker';
 import { ProfileModulesPicker } from './profile-modules-picker';
 import { ProfileRolesPicker } from './profile-roles-picker';
