@@ -1,0 +1,53 @@
+<div class="head">
+  <ui-form-field [label]="'profiles.members.search' | t">
+    <ui-input
+      type="search"
+      [placeholder]="'profiles.members.searchPlaceholder' | t"
+      [ngModel]="search()"
+      (ngModelChange)="search.set($event ?? '')"
+    />
+  </ui-form-field>
+  <span class="muted" aria-live="polite">{{ 'profiles.members.count' | t: { n: count() } }}</span>
+</div>
+
+<ul class="list">
+  @for (u of visible(); track u.username) {
+    @let reason = locked().get(u.username);
+    @let other = otherProfile(u);
+    <li [class.on]="isOn(u.username)">
+      <ui-checkbox
+        [ngModel]="isOn(u.username)"
+        (ngModelChange)="set(u.username, $event)"
+        [disabled]="disabled() || !!reason"
+      >
+        <span class="who">
+          {{ u.name || u.username }} <span class="mono">({{ u.username }})</span>
+          @if (u.username === me()) {
+            <ui-tag size="sm" tone="accent">{{ 'users.you' | t }}</ui-tag>
+          }
+        </span>
+      </ui-checkbox>
+      <span class="meta">
+        <ui-tag
+          size="sm"
+          [tone]="
+            u.status === 'active' ? 'success' : u.status === 'pending' ? 'warning' : 'neutral'
+          "
+          >{{ 'user.status.' + u.status | t }}</ui-tag
+        >
+        @if (other) {
+          @if (isOn(u.username)) {
+            <span class="loses">{{ 'profiles.members.loses' | t: { profile: other } }}</span>
+          } @else {
+            <span class="muted">{{ 'profiles.members.current' | t: { profile: other } }}</span>
+          }
+        }
+        @if (reason) {
+          <span class="reason">{{ reason | t }}</span>
+        }
+      </span>
+    </li>
+  } @empty {
+    <li class="empty">{{ 'profiles.members.empty' | t }}</li>
+  }
+</ul>

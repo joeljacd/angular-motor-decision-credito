@@ -1,0 +1,58 @@
+<div class="head">
+  <span class="muted" aria-live="polite">{{
+    'profiles.modules.count' | t: { n: count(), total: total }
+  }}</span>
+  <div class="links">
+    <button type="button" class="link" [disabled]="disabled()" (click)="setAll(true)">
+      {{ 'profiles.modules.all' | t }}
+    </button>
+    <button type="button" class="link" [disabled]="disabled()" (click)="setAll(false)">
+      {{ 'profiles.modules.none' | t }}
+    </button>
+  </div>
+</div>
+
+@if (!count()) {
+  <ui-alert tone="warning">{{ 'profiles.modules.noAccess' | t }}</ui-alert>
+}
+
+<div class="grid">
+  @for (m of modules; track m.id) {
+    <fieldset>
+      <legend>
+        <ui-checkbox
+          [ngModel]="allOn(m)"
+          (ngModelChange)="setModule(m, $event)"
+          [disabled]="disabled()"
+          >{{ m.titleKey | t }}</ui-checkbox
+        >
+      </legend>
+      <ul>
+        @for (key of m.options; track key) {
+          <li>
+            <ui-checkbox
+              [ngModel]="isOn(key)"
+              (ngModelChange)="set(key, $event)"
+              [disabled]="disabled()"
+              >{{ labelKey(key) | t }}</ui-checkbox
+            >
+          </li>
+        }
+        @for (key of m.actions; track key) {
+          <li class="action">
+            <ui-checkbox
+              [ngModel]="isOn(key)"
+              (ngModelChange)="set(key, $event)"
+              [disabled]="disabled()"
+            >
+              {{ labelKey(key) | t }}
+              @if (hintKey(key); as hint) {
+                <small>{{ hint | t }}</small>
+              }
+            </ui-checkbox>
+          </li>
+        }
+      </ul>
+    </fieldset>
+  }
+</div>

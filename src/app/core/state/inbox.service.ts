@@ -1,4 +1,4 @@
-import { computed, inject, Injectable } from '@angular/core';
+import { computed, inject, Injectable, InjectionToken } from '@angular/core';
 import { ChangeRequest } from '../api/change-requests.api';
 import { AuthService } from '../auth/auth.service';
 import { I18nService } from '../i18n/i18n.service';
@@ -7,6 +7,17 @@ import { NOW } from '../util/clock';
 import { Tone } from '../util/tone';
 import { ChangeRequestsStore } from './change-requests.store';
 import { WorkflowStore } from './workflow.store';
+
+// Origen: specs/001-login/spec.md (FR-012) · tasks.md (T020)
+
+/**
+ * Nombres para mostrar por usuario de red. Vacío contra el backend real (que debería devolver el nombre en cada solicitud);
+ * los simuladores lo llenan con sus usuarios (`mock.providers.ts`), así la compilación de producción no lleva datos de demostración.
+ */
+export const USER_DISPLAY_NAMES = new InjectionToken<Readonly<Record<string, string>>>('USER_DISPLAY_NAMES', {
+  providedIn: 'root',
+  factory: () => ({}),
+});
 
 export type InboxStatus =
   | 'pending' | 'approved' | 'rejected' | 'cancelled' | 'expired'
@@ -54,14 +65,6 @@ export interface InboxRow {
   link: InboxLink;
 }
 
-/** Nombres para mostrar de los usuarios de demostración (el backend real debería devolver el nombre en cada solicitud). */
-const DISPLAY_NAMES: Record<string, string> = {
-  mfcevallos: 'María Fernanda Cevallos',
-  lmora: 'Luis Mora',
-  aperez: 'Ana Pérez',
-  cruiz: 'Carla Ruiz',
-};
-
 /** Bandeja del usuario: qué puede aprobar y qué solicitó. Alimenta el Inicio y los badges del menú. */
 @Injectable({ providedIn: 'root' })
 export class InboxService {
@@ -70,6 +73,7 @@ export class InboxService {
   private readonly workflow = inject(WorkflowStore);
   private readonly i18n = inject(I18nService);
   private readonly now = inject(NOW);
+  private readonly displayNames = inject(USER_DISPLAY_NAMES);
 
   readonly loading = computed(() => this.requests.loading() || this.workflow.loading());
 
@@ -150,7 +154,7 @@ export class InboxService {
       typeLabel: r.type,
       element: r.element,
       sub: `${r.id} · ${r.type} · ${r.action}${mine ? approvedBy : ''}`,
-      requester: DISPLAY_NAMES[r.requester] ?? r.requester,
+      requester: this.displayNames[r.requester] ?? r.requester,
       date: r.date,
       dueDate: r.expiresAt,
       due: r.status === 'pending' ? this.due(r.expiresAt) : null,

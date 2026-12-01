@@ -1,17 +1,26 @@
 import { ChangeDetectionStrategy, Component, computed, inject, OnDestroy, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
+import { AuthFailure, authFailureOf } from '@core/api/auth.api';
 import { AuthService } from '@core/auth';
 import { APP_CONFIG } from '@core/config/app-config';
-import { I18nService, TPipe } from '@core/i18n';
+import { I18nKey, I18nService, TPipe } from '@core/i18n';
 import { ThemeService } from '@core/theme';
 import { ToastService, UiAlert, UiBlueprint, UiButton, UiFormField, UiIcon, UiInput } from '@shared/ui';
 import { BootOverlay } from './boot-overlay';
 
-// Origen: specs/001-login/spec.md (FR-004, FR-010, FR-014) · tasks.md (T001, T003)
+// Origen: specs/001-login/spec.md (FR-003, FR-004, FR-005, FR-010, FR-014) · tasks.md (T001, T003, T022)
 
 const BOOT_STEPS = ['boot.step1', 'boot.step2', 'boot.step3'] as const;
 const FLOW_STEPS = ['1', '2', '3', '4'] as const;
+
+/** Mensaje por motivo de rechazo: cada uno distinto (FR-003). */
+const FAILURE_MESSAGE: Record<AuthFailure, I18nKey> = {
+  'invalid-credentials': 'login.invalid',
+  'no-access': 'login.noAccess',
+  'not-enrolled': 'login.notEnrolled',
+  service: 'login.error',
+};
 
 @Component({
   selector: 'app-login-page',
@@ -64,9 +73,10 @@ export class LoginPage implements OnDestroy {
         this.loading.set(false);
         this.startBoot(me.name);
       },
-      error: (err: { status?: number }) => {
+      error: (err: unknown) => {
+        this.form.controls.password.reset('');
         this.loading.set(false);
-        this.error.set(this.i18n.t(err?.status === 401 ? 'login.invalid' : 'login.error'));
+        this.error.set(this.i18n.t(FAILURE_MESSAGE[authFailureOf(err)]));
       },
     });
   }

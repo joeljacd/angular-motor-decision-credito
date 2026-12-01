@@ -10,12 +10,14 @@ import { AppTitleStrategy } from '@core/navigation/app-title.strategy';
 import { ThemeService } from '@core/theme';
 import { routes } from './app.routes';
 
+// Origen: specs/001-login/spec.md (FR-008) · tasks.md (T016)
+
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideAppConfig(),
     provideApis(),
-    provideHttpClient(withInterceptors([authInterceptor, errorInterceptor])),
+    provideHttpClient(withInterceptors([errorInterceptor, authInterceptor])),
     provideRouter(
       routes,
       withComponentInputBinding(), // ?tab=… y route.data → inputs de los componentes

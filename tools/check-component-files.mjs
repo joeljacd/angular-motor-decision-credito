@@ -1,4 +1,5 @@
 // Origen: specs/001-login/spec.md (FR-014, SC-004) · tasks.md (T007)
+// Origen: specs/002-modulo-seguridad/spec.md (FR-010, SC-001) · tasks.md (T025, T033)
 // Regla de estructura: cada componente de las carpetas indicadas va en cuatro archivos con el mismo nombre
 // (`.ts`, `.html`, `.scss` y `.spec.ts`), sin plantilla ni estilos en línea.
 // Uso: node tools/check-component-files.mjs [carpeta ...]   (por defecto, las carpetas de `STRUCTURE_DIRS`)
@@ -6,7 +7,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 /** Carpetas que ya cumplen la regla; se agregan a medida que se migran (spec 001 y 002). */
-const STRUCTURE_DIRS = ['src/app/features/auth'];
+const STRUCTURE_DIRS = ['src/app/features/auth', 'src/app/features/users', 'src/app/features/profiles', 'src/app/shared/ui/data/change-log'];
 
 const roots = process.argv.slice(2).length ? process.argv.slice(2) : STRUCTURE_DIRS;
 

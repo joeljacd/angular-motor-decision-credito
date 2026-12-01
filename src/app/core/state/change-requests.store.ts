@@ -2,6 +2,8 @@ import { inject, Injectable, signal } from '@angular/core';
 import { finalize, Observable, tap } from 'rxjs';
 import { ChangeRequest, ChangeRequestsApi, NewChangeRequest } from '../api/change-requests.api';
 
+// Origen: specs/002-modulo-seguridad/spec.md (FR-001) · tasks.md (T044)
+
 @Injectable({ providedIn: 'root' })
 export class ChangeRequestsStore {
   private readonly api = inject(ChangeRequestsApi);
@@ -25,6 +27,11 @@ export class ChangeRequestsStore {
       .pipe(finalize(() => this._loading.set(false)))
       .subscribe({
         next: (items) => {
+          // Sin contrato mapeado (p. ej. la envoltura del backend real): se trata como error y no rompe el resto del portal.
+          if (!Array.isArray(items)) {
+            this._error.set('No fue posible cargar las solicitudes.');
+            return;
+          }
           this._items.set(items);
           this._loaded.set(true);
         },

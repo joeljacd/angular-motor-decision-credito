@@ -1,26 +1,41 @@
 import { Profile, User } from '../../auth/auth.models';
-import { ALL_OPTIONS, MASTER_KEYS } from '../../auth/permissions';
+import { ASSIGNABLE_MASTER_KEYS, CATALOG_KEYS } from '../../auth/permission-catalog';
 import { ChangeRequest } from '../change-requests.api';
+import { SecurityChange } from '../security-history.api';
 import { FlowState } from '../workflow.api';
 
-// Datos de demostración portados del prototipo. Reemplazables por el backend (ver api.providers.ts).
+// Origen: specs/002-modulo-seguridad/spec.md (FR-005, FR-012, FR-013, FR-015) · tasks.md (T007, T042)
 
-export const MOCK_PROFILES: Profile[] = [
-  { id: 1, code: 'PRF-001', name: 'Administrador', description: 'Acceso total, incluida la seguridad del portal.', status: 'active', updatedAt: '03/11/2026', opts: [...ALL_OPTIONS] },
-  { id: 2, code: 'PRF-002', name: 'Aprobador', description: 'Aprueba borradores y solicitudes; también solicita y edita.', status: 'active', updatedAt: '14/11/2026',
-    opts: ['cap.request', 'cap.approve', 'home', 'flows', 'requests', ...MASTER_KEYS, 'history', 'integrity'] },
-  { id: 3, code: 'PRF-003', name: 'Solicitador', description: 'Edita borradores y crea solicitudes de cambio.', status: 'active', updatedAt: '14/11/2026',
-    opts: ['cap.request', 'home', 'flows', 'requests', ...MASTER_KEYS, 'history'] },
-  { id: 4, code: 'PRF-004', name: 'Solo consulta', description: 'Lectura de inicio, flujos y maestros.', status: 'active', updatedAt: '02/10/2026',
-    opts: ['home', 'flows', ...MASTER_KEYS] },
-  { id: 5, code: 'PRF-005', name: 'Auditor (heredado)', description: 'Lectura de historial e integridad.', status: 'inactive', updatedAt: '11/05/2026',
-    opts: ['history', 'integrity'] },
+// Datos de demostración portados del prototipo. Reemplazables por el backend (ver api.providers.ts).
+// Los perfiles separan opciones del portal (`options`) y roles del motor (`roles`); `members` se calcula de los usuarios.
+
+const profile = (id: number, name: string, description: string, status: Profile['status'], updatedAt: string, options: Profile['options'], roles: Profile['roles']): Profile => ({
+  id,
+  code: `PRF-${String(id).padStart(3, '0')}`,
+  name,
+  description,
+  status,
+  updatedAt,
+  options,
+  roles,
+  members: [],
+  rowVersion: 1,
+});
+
+const PROFILES: Profile[] = [
+  profile(1, 'Administrador', 'Acceso total, incluida la seguridad del portal.', 'active', '03/11/2026', [...CATALOG_KEYS], ['request', 'approve', 'audit']),
+  profile(2, 'Aprobador', 'Aprueba borradores y solicitudes; también solicita y edita.', 'active', '14/11/2026',
+    ['home', 'flows', 'requests', ...ASSIGNABLE_MASTER_KEYS, 'history', 'integrity'], ['request', 'approve', 'audit']),
+  profile(3, 'Solicitador', 'Edita borradores y crea solicitudes de cambio.', 'active', '14/11/2026',
+    ['home', 'flows', 'requests', ...ASSIGNABLE_MASTER_KEYS, 'history'], ['request', 'audit']),
+  profile(4, 'Solo consulta', 'Lectura de inicio, flujos y maestros.', 'active', '02/10/2026', ['home', 'flows', ...ASSIGNABLE_MASTER_KEYS], []),
+  profile(5, 'Auditor (heredado)', 'Lectura de historial e integridad.', 'inactive', '11/05/2026', ['history', 'integrity'], ['audit']),
 ];
 
 /** Usuarios que se ofrecen en el login y en "Ver el portal como…". */
 export const DEMO_USER_IDS = ['mfcevallos', 'lmora', 'aperez', 'cruiz'] as const;
 
-const user = (username: string, name: string, profile: number, status: User['status'], lastAccess: string, jobTitle = ''): User => ({
+const user = (username: string, name: string, profile: number | null, status: User['status'], lastAccess: string | null, jobTitle = ''): User => ({
   id: username,
   username,
   name,
@@ -29,6 +44,7 @@ const user = (username: string, name: string, profile: number, status: User['sta
   status,
   lastAccess,
   jobTitle,
+  rowVersion: 1,
 });
 
 const norm = (x: string) => x.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -40,6 +56,8 @@ const EXTRA_NAMES = [
 ];
 const EXTRA_PROFILES = [3, 3, 4, 2, 3, 4, 3, 2, 4, 3, 3, 4, 2, 3, 4, 3, 5, 3];
 const INACTIVE_IDX = [4, 9, 15];
+/** Inactivos que ya ingresaron alguna vez (al reactivarlos vuelven a activo; los demás, a pendiente). */
+const INACTIVE_WITH_ACCESS_IDX = [4];
 
 export const MOCK_USERS: User[] = [
   user('mfcevallos', 'María Fernanda Cevallos', 1, 'active', '22/11/2026 09:14', 'Jefe de Seguridad de la Información'),
@@ -49,11 +67,24 @@ export const MOCK_USERS: User[] = [
   ...EXTRA_NAMES.map((n, i) => {
     const p = n.split(' ');
     const inactive = INACTIVE_IDX.includes(i);
-    const lastAccess = inactive
-      ? '—'
-      : `${String(21 - (i % 18)).padStart(2, '0')}/11/2026 ${String(8 + (i % 9)).padStart(2, '0')}:${String((i * 7) % 60).padStart(2, '0')}`;
+    const lastAccess =
+      inactive && !INACTIVE_WITH_ACCESS_IDX.includes(i)
+        ? null
+        : `${String(21 - (i % 18)).padStart(2, '0')}/11/2026 ${String(8 + (i % 9)).padStart(2, '0')}:${String((i * 7) % 60).padStart(2, '0')}`;
     return user(norm(p[0][0] + p[p.length - 1]), n, EXTRA_PROFILES[i], inactive ? 'inactive' : 'active', lastAccess);
   }),
+  // Pre-alta que aún no ingresa: pendiente y sin perfil.
+  user('sloor', 'Sebastián Loor', null, 'pending', null),
+];
+
+export const MOCK_PROFILES: Profile[] = PROFILES.map((p) => ({ ...p, members: MOCK_USERS.filter((u) => u.profile === p.id).map((u) => u.username) }));
+
+/** Historial de seguridad de ejemplo (lo escribe el servicio; aquí, el simulador en cada cambio). */
+export const MOCK_SECURITY_HISTORY: SecurityChange[] = [
+  { id: 1, at: '03/11/2026 09:02', by: 'mfcevallos', entity: 'profile', key: '1', type: 'options', before: { options: ['users'] }, after: { options: ['users', 'profiles', 'cap.security.admin'] } },
+  { id: 2, at: '14/11/2026 11:20', by: 'mfcevallos', entity: 'profile', key: '2', type: 'roles', before: { roles: ['request'] }, after: { roles: ['request', 'approve', 'audit'] } },
+  { id: 3, at: '18/11/2026 15:45', by: 'mfcevallos', entity: 'user', key: 'dandrade', type: 'status', before: { status: 'active' }, after: { status: 'inactive' } },
+  { id: 4, at: '20/11/2026 10:10', by: 'mfcevallos', entity: 'user', key: 'sloor', type: 'created', before: null, after: { status: 'pending' } },
 ];
 
 export const MOCK_REQUESTS: ChangeRequest[] = [

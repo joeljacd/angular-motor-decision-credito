@@ -8,6 +8,7 @@ import { AuthService } from './auth.service';
 import { OptionKey } from './permissions';
 
 // Origen: specs/001-login/spec.md (FR-006, FR-010) · tasks.md (T005)
+// Origen: specs/002-modulo-seguridad/spec.md (FR-006) · tasks.md (T019)
 
 describe('guards de autenticación', () => {
   let auth: AuthService;
@@ -61,5 +62,15 @@ describe('guards de autenticación', () => {
 
   it('sin sesión, permissionGuard manda a /403 cualquier opción', () => {
     expect(asTree(run(() => permissionGuard(route('users'), state('/users')))).toString()).toBe('/403');
+  });
+
+  it('ver «Usuarios» depende de la opción de pantalla users: sin ella va a «sin permiso»', async () => {
+    await firstValueFrom(auth.login('lmora', 'x')); // Aprobador: sin la opción users
+    expect(auth.can('users')).toBe(false);
+    expect(asTree(run(() => permissionGuard(route('users'), state('/users')))).toString()).toBe('/403');
+
+    await firstValueFrom(auth.login('mfcevallos', 'x')); // Administrador: con users y cap.security.admin
+    expect(run(() => permissionGuard(route('users'), state('/users')))).toBe(true);
+    expect(auth.me()?.canAdminSecurity).toBe(true);
   });
 });

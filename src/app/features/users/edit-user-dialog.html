@@ -1,0 +1,53 @@
+<ui-modal-frame [kicker]="'users.edit.kicker' | t" [title]="'users.edit.title' | t">
+  @if (error()) {
+    <ui-alert tone="error">{{ error() | t }}</ui-alert>
+  }
+
+  <dl class="ro">
+    <div>
+      <dt>{{ 'users.col.username' | t }}</dt>
+      <dd class="mono">{{ user().username }}</dd>
+    </div>
+    <div>
+      <dt>{{ 'users.col.name' | t }}</dt>
+      <dd>{{ user().name || user().username }}</dd>
+    </div>
+    <div>
+      <dt>{{ 'users.edit.email' | t }}</dt>
+      <dd>{{ user().email }}</dd>
+    </div>
+    <div>
+      <dt>{{ 'users.col.profile' | t }}</dt>
+      <dd>
+        {{ data.profileName ?? ('users.noProfile' | t) }}
+        <small>{{ 'users.edit.profileHint' | t }}</small>
+      </dd>
+    </div>
+  </dl>
+
+  <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <ui-form-field [label]="'users.edit.jobTitle' | t">
+      <ui-input formControlName="jobTitle" [maxlength]="120" />
+    </ui-form-field>
+    <ui-form-field
+      [label]="'users.edit.status' | t"
+      [hint]="
+        (user().status === 'pending'
+          ? 'users.edit.pendingNote'
+          : data.blockedReason && user().status !== 'inactive'
+            ? data.blockedReason
+            : ''
+        ) | t
+      "
+    >
+      <ui-radio-group formControlName="enabled" [options]="statusOptions()" />
+    </ui-form-field>
+  </form>
+
+  <ng-container uiModalActions>
+    <button ui-button (click)="ref.close()">{{ 'common.cancel' | t }}</button>
+    <button ui-button variant="primary" [loading]="saving()" [disabled]="saving()" (click)="save()">
+      {{ 'users.edit.submit' | t }}
+    </button>
+  </ng-container>
+</ui-modal-frame>

@@ -1,19 +1,17 @@
-import { MeInfo, Profile, Role, User } from './auth.models';
+import { MeInfo, Profile, User } from './auth.models';
 
-/** Construye el `/me` efectivo a partir de usuario + perfil (usado por los mocks; el backend real lo entrega ya armado). */
+// Origen: specs/002-modulo-seguridad/spec.md (FR-005, FR-006, FR-012) · tasks.md (T006)
+
+/**
+ * Construye el `/me` efectivo a partir de usuario + perfil (usado por los mocks; el backend real lo entrega ya armado).
+ * Opciones y roles solo cuentan si la persona y su perfil están activos; un perfil inactivo conserva a sus personas sin acceso.
+ */
 export function buildMeInfo(user: User, profile: Profile | undefined): MeInfo {
   const profileActive = !!profile && profile.status === 'active';
   const userActive = user.status === 'active';
-  const opts = userActive && profileActive ? [...profile!.opts] : [];
-
-  const canRequest = opts.includes('cap.request');
-  const canApprove = opts.includes('cap.approve');
-  const canAudit = opts.includes('history') || opts.includes('integrity');
-  const roles: Role[] = [
-    ...(canRequest ? (['request'] as const) : []),
-    ...(canApprove ? (['approve'] as const) : []),
-    ...(canAudit ? (['audit'] as const) : []),
-  ];
+  const granted = userActive && profileActive;
+  const opts = granted ? [...profile!.options] : [];
+  const roles = granted ? [...profile!.roles] : [];
 
   return {
     id: user.username,
@@ -25,9 +23,10 @@ export function buildMeInfo(user: User, profile: Profile | undefined): MeInfo {
     profileActive,
     userActive,
     opts,
-    canRequest,
-    canApprove,
-    canAudit,
+    canRequest: roles.includes('request'),
+    canApprove: roles.includes('approve'),
+    canAudit: roles.includes('audit'),
+    canAdminSecurity: opts.includes('cap.security.admin'),
     roles,
   };
 }

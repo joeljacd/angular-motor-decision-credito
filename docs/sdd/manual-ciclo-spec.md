@@ -80,7 +80,7 @@ Task: T001
 | Feature con spec | `feat/NNN-nombre` (o `NNN-nombre`) | `main` |
 | Trabajo sin spec (docs, herramientas) | `000-descripcion` | `main` |
 
-Si una rama agrupa varias specs (como `feat/001-login-seguridad` con la 001 y la 002), pasa la carpeta al validador: `validar-spec.sh specs/002-modulo-seguridad`.
+Si una rama agrupa varias specs (como `001-login`, que también lleva la 002), pasa la carpeta al validador: `validar-spec.sh specs/002-modulo-seguridad`.
 
 Plantilla del MR: qué cambia y por qué (spec y tareas), cómo se probó, y la lista de control:
 

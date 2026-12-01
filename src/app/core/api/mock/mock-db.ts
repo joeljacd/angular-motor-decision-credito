@@ -6,13 +6,17 @@ import { FlowState } from '../workflow.api';
 import { FlowDocument, FlowResources } from '../flow.models';
 import { MOCK_BASELINE_FLOW, MOCK_CATALOGS, MOCK_DRAFT_FLOW, MOCK_FIELDS, MOCK_VARIABLES } from './mock-flow.data';
 import { MOCK_HISTORY } from './mock-history.data';
-import { MOCK_FLOW, MOCK_INTEGRITY_ALERTS, MOCK_PROFILES, MOCK_REQUESTS, MOCK_USERS } from './mock-data';
+import { SecurityChange } from '../security-history.api';
+import { MOCK_FLOW, MOCK_INTEGRITY_ALERTS, MOCK_PROFILES, MOCK_REQUESTS, MOCK_SECURITY_HISTORY, MOCK_USERS } from './mock-data';
+
+// Origen: specs/002-modulo-seguridad/spec.md (FR-007, FR-016) · tasks.md (T010)
 
 /** "Base de datos" en memoria para los mocks: las mutaciones persisten mientras viva la pestaña. */
 @Injectable({ providedIn: 'root' })
 export class MockDb {
   users: User[] = structuredClone(MOCK_USERS);
   profiles: Profile[] = structuredClone(MOCK_PROFILES);
+  securityHistory: SecurityChange[] = structuredClone(MOCK_SECURITY_HISTORY);
   requests: ChangeRequest[] = structuredClone(MOCK_REQUESTS);
   flow: FlowState = structuredClone(MOCK_FLOW);
   integrityAlerts: string[] = [...MOCK_INTEGRITY_ALERTS];

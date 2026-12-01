@@ -1,178 +1,152 @@
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { errorMessageKey, readApiError } from '@core/api/api-error';
+import { AuthService } from '@core/auth';
 import { Profile } from '@core/auth/auth.models';
-import { ProfilesStore } from '@core/state/profiles.store';
+import { PERMISSION_MODULES } from '@core/auth/permission-catalog';
+import { SCREEN_KEYS } from '@core/auth/permissions';
+import { I18nService, TPipe } from '@core/i18n';
+import { EMPTY_PROFILE_FILTERS, ProfileFilters, ProfilesStore } from '@core/state/profiles.store';
+import { canDeactivateProfile } from '@core/state/security-rules';
+import { describeChange, SecurityHistoryStore } from '@core/state/security-history.store';
 import { SystemStatusStore } from '@core/state/system-status.store';
 import { UsersStore } from '@core/state/users.store';
-import { ModalService, ToastService, UiButton, UiCard, UiEmptyState, UiFilterBar, UiFormField, UiInput, UiOption, UiPageHeader, UiSelect, UiTableSkeleton, UiTag } from '@shared/ui';
-import { capabilitiesOf, PERMISSION_GROUPS, SCREEN_PERMISSION_IDS } from './permission-groups';
-import { ProfileFormDialog } from './profile-dialogs';
+import {
+  ModalService, ToastService, UiButton, UiCard, UiChangeLog, UiEmptyState, UiFilterBar, UiFormField, UiInput, UiOption, UiPageHeader, UiSelect,
+  UiTab, UiTableSkeleton, UiTabs, UiTag,
+} from '@shared/ui';
+import { ProfileFormData, ProfileFormDialog } from './profile-form-dialog';
 
-interface Filters {
-  q: string;
-  group: string;
-  status: string;
-}
-const EMPTY: Filters = { q: '', group: '', status: '' };
-const normalize = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+// Origen: specs/002-modulo-seguridad/spec.md (FR-005, FR-006, FR-012, FR-016) · tasks.md (T031, T040, T044)
 
-/** Perfiles: definen el menú y las capacidades. Los cambios aplican al instante a los usuarios con ese perfil. */
+/**
+ * «Perfiles»: módulos con opciones y acciones, roles del motor y personas asignadas, más la pestaña «Historial».
+ * Ver depende de la opción de pantalla `profiles`; crear, editar y (des)activar, de `cap.security.admin` (FR-006).
+ */
 @Component({
   selector: 'app-profiles-page',
-  imports: [FormsModule, UiPageHeader, UiButton, UiFilterBar, UiFormField, UiInput, UiSelect, UiCard, UiTag, UiEmptyState, UiTableSkeleton],
+  imports: [
+    FormsModule, TPipe, UiPageHeader, UiButton, UiFilterBar, UiFormField, UiInput, UiSelect, UiCard, UiTag, UiEmptyState, UiTableSkeleton, UiTabs,
+    UiChangeLog,
+  ],
+  providers: [SecurityHistoryStore],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './profiles-page.scss',
-  template: `
-    <ui-page-header
-      kicker="Seguridad · Gestión de accesos"
-      title="Perfiles"
-      description="Las opciones de cada perfil son las del menú real y sus capacidades. Los cambios aplican al instante a los usuarios con ese perfil."
-    >
-      <button ui-button variant="primary" [disabled]="locked()" (click)="openForm(null)">+ Agregar perfil</button>
-    </ui-page-header>
-
-    <ui-filter-bar>
-      <ui-form-field label="Código o nombre">
-        <ui-input placeholder="Ej. PRF-002 o Aprobador" [ngModel]="draft().q" (ngModelChange)="patch({ q: $event })" (keydown.enter)="apply()" />
-      </ui-form-field>
-      <ui-form-field label="Incluye sección">
-        <ui-select [options]="groupOptions" [ngModel]="draft().group" (ngModelChange)="patch({ group: $event })" />
-      </ui-form-field>
-      <ui-form-field label="Estado">
-        <ui-select [options]="stateOptions" [ngModel]="draft().status" (ngModelChange)="patch({ status: $event })" />
-      </ui-form-field>
-      <ng-container uiFilterActions>
-        <button ui-button (click)="clear()">Limpiar</button>
-        <button ui-button variant="primary" (click)="apply()">Buscar</button>
-      </ng-container>
-    </ui-filter-bar>
-
-    <ui-card padding="md">
-      @if (profiles.loading() && !profiles.loaded()) {
-        <ui-table-skeleton [rows]="5" />
-      } @else if (!filtered().length) {
-        <ui-empty-state title="Sin resultados." />
-      } @else {
-        <div class="ui-table-wrap">
-          <table class="ui-table">
-            <thead><tr><th>Código</th><th>Perfil</th><th>Capacidades</th><th>Opciones del menú</th><th>Usuarios</th><th>Estado</th><th>Acciones</th></tr></thead>
-            <tbody>
-              @for (p of filtered(); track p.id) {
-                <tr [class.inactive]="p.status === 'inactive'">
-                  <td class="mono">{{ p.code }}</td>
-                  <td><div class="names"><strong>{{ p.name }}</strong><span class="sub">{{ p.description }}</span></div></td>
-                  <td>
-                    <div class="caps">
-                      @for (c of caps(p); track c) { <ui-tag size="sm" tone="accent">{{ c }}</ui-tag> }
-                      @empty { <ui-tag size="sm">Solo lectura</ui-tag> }
-                    </div>
-                  </td>
-                  <td>
-                    <div class="ticks-wrap">
-                      <div class="ticks" aria-hidden="true">
-                        @for (id of screenIds; track id) { <span [class.on]="p.opts.includes(id)" [title]="id"></span> }
-                      </div>
-                      <span class="sub">{{ screenCount(p) }}/{{ screenIds.length }}</span>
-                    </div>
-                  </td>
-                  <td>{{ userCount(p) }}</td>
-                  <td><ui-tag size="sm" [tone]="p.status === 'active' ? 'success' : 'neutral'" [dot]="true">{{ stateLabel(p.status) }}</ui-tag></td>
-                  <td>
-                    <div class="row-actions">
-                      <button ui-button size="sm" variant="ghost" [disabled]="locked()" (click)="openForm(p)">Editar</button>
-                      <button ui-button size="sm" [variant]="p.status === 'active' ? 'danger-ghost' : 'ghost'" [disabled]="locked()" (click)="toggle(p)">
-                        {{ p.status === 'active' ? 'Inactivar' : 'Activar' }}
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
-        <div class="foot">Mostrando {{ filtered().length }} perfiles</div>
-      }
-    </ui-card>
-  `,
+  templateUrl: './profiles-page.html',
 })
 export class ProfilesPage implements OnInit {
   protected readonly profiles = inject(ProfilesStore);
   private readonly users = inject(UsersStore);
+  protected readonly history = inject(SecurityHistoryStore);
+  private readonly auth = inject(AuthService);
   private readonly modal = inject(ModalService);
   private readonly toast = inject(ToastService);
+  private readonly i18n = inject(I18nService);
   protected readonly locked = inject(SystemStatusStore).keyUnavailable;
 
-  protected readonly screenIds = SCREEN_PERMISSION_IDS;
-  protected readonly caps = (p: Profile) => capabilitiesOf(p.opts);
-  /** Texto visible del estado. */
-  protected readonly stateLabel = (state: 'active' | 'inactive') => (state === 'active' ? 'Activo' : 'Inactivo');
-  protected readonly stateOptions: UiOption<string>[] = [{ value: '', label: 'Todos' }, { value: 'active', label: 'Activo' }, { value: 'inactive', label: 'Inactivo' }];
-  protected readonly groupOptions: UiOption<string>[] = [{ value: '', label: 'Cualquiera' }, ...PERMISSION_GROUPS.map((g) => ({ value: g.title, label: g.title }))];
+  protected readonly canAdmin = computed(() => this.auth.me()?.canAdminSecurity ?? false);
+  protected readonly screenKeys = SCREEN_KEYS;
 
-  protected readonly draft = signal<Filters>({ ...EMPTY });
-  private readonly applied = signal<Filters>({ ...EMPTY });
+  protected readonly tab = signal('profiles');
+  protected readonly tabs = computed<UiTab[]>(() => [
+    { key: 'profiles', label: this.i18n.t('sec.tab.profiles') },
+    { key: 'history', label: this.i18n.t('sec.tab.history') },
+  ]);
 
-  protected readonly filtered = computed(() => {
-    const f = this.applied();
-    const q = normalize(f.q.trim());
-    const groupIds = f.group ? (PERMISSION_GROUPS.find((g) => g.title === f.group)?.items.map((i) => i.id) ?? []) : null;
-    return this.profiles
-      .items()
-      .filter((p) => (!q || normalize(p.name).includes(q) || normalize(p.code).includes(q)) && (!f.status || p.status === f.status) && (!groupIds || p.opts.some((o) => groupIds.includes(o))));
+  protected readonly draft = signal<ProfileFilters>({ ...this.profiles.filters() });
+  protected readonly moduleOptions = computed<UiOption<string>[]>(() => [
+    { value: '', label: this.i18n.t('profiles.filter.anyModule') },
+    ...PERMISSION_MODULES.map((m) => ({ value: m.id, label: this.i18n.t(m.titleKey) })),
+  ]);
+  protected readonly statusOptions = computed<UiOption<string>[]>(() => [
+    { value: '', label: this.i18n.t('common.all') },
+    { value: 'active', label: this.i18n.t('profile.status.active') },
+    { value: 'inactive', label: this.i18n.t('profile.status.inactive') },
+  ]);
+
+  /** Motivo (clave de texto) por perfil activo que no se puede inactivar. */
+  protected readonly blocked = computed(() => {
+    const state = { users: this.users.items(), profiles: this.profiles.items() };
+    const reasons = new Map<number, string>();
+    for (const p of state.profiles) {
+      if (p.status !== 'active') continue;
+      const broken = canDeactivateProfile(state, p.id);
+      if (broken) reasons.set(p.id, `sec.error.${broken}`);
+    }
+    return reasons;
   });
+
+  protected readonly historyKey = signal('');
+  protected readonly profileOptions = computed<UiOption<string>[]>(() => [
+    { value: '', label: this.i18n.t('profiles.history.allProfiles') },
+    ...this.profiles.items().map((p) => ({ value: String(p.id), label: `${p.code} · ${p.name}` })),
+  ]);
+  protected readonly historyRows = computed(() =>
+    this.history.items().map((c) => describeChange(c, c.label || (this.profiles.nameOf(Number(c.key)) ?? c.key), (key) => this.i18n.t(key))),
+  );
 
   ngOnInit(): void {
     this.profiles.load();
     this.users.load();
+    this.history.init('profile');
   }
 
-  protected patch(change: Partial<Filters>): void {
+  protected patch(change: Partial<ProfileFilters>): void {
     this.draft.update((d) => ({ ...d, ...change }));
   }
   protected apply(): void {
-    this.applied.set({ ...this.draft() });
+    this.profiles.setFilters(this.draft());
   }
   protected clear(): void {
-    this.draft.set({ ...EMPTY });
-    this.apply();
+    this.draft.set({ ...EMPTY_PROFILE_FILTERS });
+    this.profiles.clearFilters();
+  }
+  protected retry(): void {
+    this.profiles.load(true);
+    this.users.load(true);
+  }
+
+  protected setHistoryKey(key: string): void {
+    this.historyKey.set(key);
+    this.history.setKey(key);
   }
 
   protected screenCount(p: Profile): number {
-    return p.opts.filter((o) => !o.startsWith('cap.')).length;
+    return p.options.filter((o) => !o.startsWith('cap.')).length;
   }
-  protected userCount(p: Profile): number {
-    return this.users.items().filter((u) => u.profile === p.id).length;
-  }
-  private activeUserCount(p: Profile): number {
+
+  protected activeMembers(p: Profile): number {
     return this.users.items().filter((u) => u.profile === p.id && u.status === 'active').length;
   }
 
   protected openForm(profile: Profile | null): void {
-    this.modal.open(ProfileFormDialog, {
-      data: { profile, activeUsers: profile ? this.activeUserCount(profile) : 0 },
-      width: 'min(860px, 100%)',
-      top: '5vh',
+    const ref = this.modal.open<ProfileFormDialog, Profile, ProfileFormData>(ProfileFormDialog, {
+      data: { profile },
+      width: 'min(900px, 100%)',
     });
+    ref.closed.subscribe((saved) => saved && this.history.load());
   }
 
-  /** Activa/inactiva con confirmación; el Administrador no se puede inactivar. */
+  /** Activa o inactiva con confirmación; inactivar avisa a cuántas personas afecta (siguen asignadas sin acceso). */
   protected async toggle(p: Profile): Promise<void> {
     const deactivating = p.status === 'active';
-    if (deactivating && p.id === 1) return void this.toast.info('El perfil Administrador no se puede inactivar');
-    const n = this.activeUserCount(p);
+    const reason = deactivating ? this.blocked().get(p.id) : undefined;
+    if (reason) return void this.toast.info(this.i18n.t(reason));
+    const kind = deactivating ? 'deactivate' : 'activate';
     const ok = await this.modal.confirm({
-      title: deactivating ? `Inactivar perfil ${p.name}` : `Activar perfil ${p.name}`,
-      message: deactivating
-        ? `${n ? `${n} usuario${n > 1 ? 's' : ''} activo${n > 1 ? 's' : ''} con este perfil perderá${n > 1 ? 'n' : ''} el acceso al portal. ` : ''}Podrás reactivarlo cuando quieras.`
-        : 'Los usuarios con este perfil recuperarán sus opciones.',
-      confirmLabel: deactivating ? 'Inactivar' : 'Activar',
-      cancelLabel: 'Cancelar',
+      title: this.i18n.t(`profiles.confirm.${kind}.title`, { name: p.name }),
+      message: this.i18n.t(`profiles.confirm.${kind}.message`, { n: this.activeMembers(p) }),
+      confirmLabel: this.i18n.t(deactivating ? 'profiles.deactivate' : 'profiles.activate'),
+      cancelLabel: this.i18n.t('common.cancel'),
       tone: deactivating ? 'danger' : 'primary',
     });
     if (!ok) return;
     this.profiles.setStatus(p.id, deactivating ? 'inactive' : 'active').subscribe({
-      next: () => this.toast.success(deactivating ? 'Perfil inactivado' : 'Perfil activado'),
-      error: () => this.toast.error('No se pudo cambiar el estado.'),
+      next: () => {
+        this.toast.success(this.i18n.t(deactivating ? 'profiles.toast.deactivated' : 'profiles.toast.activated'));
+        this.history.load();
+      },
+      error: (err: unknown) => this.toast.error(this.i18n.t(errorMessageKey(readApiError(err)))),
     });
   }
 }

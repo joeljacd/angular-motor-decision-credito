@@ -1,6 +1,10 @@
 import { Injectable } from '@angular/core';
 
-const PREFIX = 'bamz.portal.';
+// Origen: specs/001-login/spec.md (FR-009) · tasks.md (T018)
+
+/** Prefijo de las claves del portal (el evento `storage` entre pestañas lo trae completo). */
+export const STORAGE_PREFIX = 'bamz.portal.';
+const PREFIX = STORAGE_PREFIX;
 
 /** Acceso tipado y seguro (try/catch) a localStorage / sessionStorage. */
 @Injectable({ providedIn: 'root' })

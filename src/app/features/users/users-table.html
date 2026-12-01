@@ -1,0 +1,92 @@
+<div class="ui-table-wrap">
+  <table class="ui-table">
+    <thead>
+      <tr>
+        <th scope="col">{{ 'users.col.username' | t }}</th>
+        <th scope="col">{{ 'users.col.name' | t }}</th>
+        <th scope="col">{{ 'users.col.profile' | t }}</th>
+        <th scope="col">{{ 'users.col.status' | t }}</th>
+        <th scope="col">{{ 'users.col.lastAccess' | t }}</th>
+        @if (canAdmin()) {
+          <th scope="col">{{ 'users.col.actions' | t }}</th>
+        }
+      </tr>
+    </thead>
+    <tbody>
+      @for (u of users(); track u.username) {
+        <tr [class.inactive]="u.status === 'inactive'">
+          <td class="mono">{{ u.username }}</td>
+          <td>
+            <div class="person">
+              <ui-avatar [initials]="initials(u.name || u.username)" [size]="30" />
+              <div class="names">
+                <span>{{ u.name || u.username }}</span>
+                <span class="sub">{{ u.email }}</span>
+              </div>
+              @if (u.username === me()) {
+                <ui-tag size="sm" tone="accent">{{ 'users.you' | t }}</ui-tag>
+              }
+            </div>
+          </td>
+          <td>
+            @if (profileOf(u.profile); as p) {
+              <ui-tag size="sm" [tone]="p.status === 'active' ? 'accent' : 'neutral'">{{
+                p.name
+              }}</ui-tag>
+            } @else {
+              <ui-tag size="sm">{{ 'users.noProfile' | t }}</ui-tag>
+            }
+          </td>
+          <td>
+            <ui-tag size="sm" [tone]="statusTone(u.status)" [dot]="true">{{
+              'user.status.' + u.status | t
+            }}</ui-tag>
+          </td>
+          <td class="nowrap">{{ u.lastAccess ?? '—' }}</td>
+          @if (canAdmin()) {
+            <td>
+              <div class="row-actions">
+                <button
+                  ui-button
+                  size="sm"
+                  variant="ghost"
+                  [disabled]="locked()"
+                  (click)="edit.emit(u)"
+                >
+                  {{ 'users.edit' | t }}
+                </button>
+                @if (u.status === 'inactive') {
+                  <button
+                    ui-button
+                    size="sm"
+                    variant="ghost"
+                    [disabled]="locked()"
+                    (click)="toggleStatus.emit(u)"
+                  >
+                    {{ 'users.activate' | t }}
+                  </button>
+                } @else {
+                  @let reason = blocked().get(u.username);
+                  <button
+                    ui-button
+                    size="sm"
+                    variant="danger-ghost"
+                    [disabled]="locked() || !!reason"
+                    [attr.title]="reason ? (reason | t) : null"
+                    [attr.aria-describedby]="reason ? 'why-' + u.username : null"
+                    (click)="toggleStatus.emit(u)"
+                  >
+                    {{ 'users.deactivate' | t }}
+                  </button>
+                  @if (reason) {
+                    <span class="sr-only" [id]="'why-' + u.username">{{ reason | t }}</span>
+                  }
+                }
+              </div>
+            </td>
+          }
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

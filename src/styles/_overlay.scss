@@ -7,3 +7,10 @@
 }
 .ui-modal-panel { max-width: 100vw; }
 .cdk-global-overlay-wrapper { overflow-y: auto; padding: 0 16px; }
+
+// Modal más alto que la pantalla: crece y hace scroll el fondo, sin cortarse arriba.
+// El CDK pone max-height: 100% al panel y overflow: visible al popover; aquí se pisan con más especificidad.
+.cdk-overlay-pane.ui-modal-panel { max-height: none; margin-block: 16px; }
+.cdk-global-overlay-wrapper:has(> .ui-modal-panel) { overflow-y: auto; padding: 0 16px; }
+// Centrado vertical (align-items: center en línea, ver ModalService): «safe» evita que un modal alto quede cortado arriba.
+.cdk-global-overlay-wrapper[style*='align-items: center']:has(> .ui-modal-panel) { align-items: safe center !important; }

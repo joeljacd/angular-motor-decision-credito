@@ -1,0 +1,67 @@
+<div class="filters">
+  <ng-content />
+  <ui-form-field [label]="'changeLog.from' | t">
+    <ui-input type="date" [ngModel]="from()" (ngModelChange)="setFrom($event)" />
+  </ui-form-field>
+  <ui-form-field [label]="'changeLog.to' | t">
+    <ui-input type="date" [ngModel]="to()" (ngModelChange)="setTo($event)" />
+  </ui-form-field>
+</div>
+
+<div class="live" aria-live="polite">
+  @if (loading()) {
+    <span class="sr-only">{{ 'changeLog.loading' | t }}</span>
+  }
+</div>
+
+@if (loading()) {
+  <ui-table-skeleton [rows]="4" />
+} @else if (error()) {
+  <ui-empty-state [title]="'changeLog.error' | t">
+    <button ui-button (click)="retry.emit()">{{ 'common.retry' | t }}</button>
+  </ui-empty-state>
+} @else if (!items().length) {
+  <ui-empty-state [title]="'changeLog.empty' | t" />
+} @else {
+  <div class="ui-table-wrap">
+    <table class="ui-table">
+      <thead>
+        <tr>
+          <th scope="col">{{ 'changeLog.col.at' | t }}</th>
+          <th scope="col">{{ 'changeLog.col.by' | t }}</th>
+          <th scope="col">{{ 'changeLog.col.subject' | t }}</th>
+          <th scope="col">{{ 'changeLog.col.type' | t }}</th>
+          <th scope="col">{{ 'changeLog.col.before' | t }}</th>
+          <th scope="col">{{ 'changeLog.col.after' | t }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of items(); track row.id) {
+          <tr>
+            <td class="nowrap">{{ row.at }}</td>
+            <td class="mono">{{ row.by }}</td>
+            <td>{{ row.subject }}</td>
+            <td>{{ row.type }}</td>
+            <td class="values">
+              @for (line of lines(row.before); track $index) {
+                <span>{{ line }}</span>
+              } @empty {
+                <span class="muted">—</span>
+              }
+            </td>
+            <td class="values">
+              @for (line of lines(row.after); track $index) {
+                <span>{{ line }}</span>
+              } @empty {
+                <span class="muted">—</span>
+              }
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <div class="foot">
+    <ui-pagination [(page)]="page" [pageSize]="pageSize()" [total]="total()" />
+  </div>
+}

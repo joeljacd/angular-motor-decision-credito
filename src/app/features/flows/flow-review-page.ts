@@ -4,11 +4,13 @@ import { firstValueFrom } from 'rxjs';
 import { AuthService } from '@core/auth';
 import { environment } from '@env/environment';
 import { FlowWorkspaceStore } from '@core/state/flow-workspace.store';
-import { MockApiError } from '@core/api/mock/mock-apis';
+import { MockApiError } from '@core/api/api-error';
 import { ModalService, ToastService, UiAlert, UiButton, UiCard, UiPageHeader, UiTableSkeleton, UiTag } from '@shared/ui';
 import { ApproveDialog, ReturnDialog } from './review-dialogs';
 import { diffFlows, DiffKind } from './flow-diff';
 import { PublishScenario } from '@core/api/workflow.api';
+
+// Origen: specs/001-login/spec.md (FR-012) · tasks.md (T020)
 
 const KIND: Record<DiffKind, { label: string; tone: 'success' | 'error' | 'warning'; sign: string }> = {
   add: { label: 'Agregado', tone: 'success', sign: '+' },

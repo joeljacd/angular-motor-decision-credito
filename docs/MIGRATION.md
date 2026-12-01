@@ -13,8 +13,8 @@ Referencias del prototipo en `docs/prototype/` (marcado Angular-like con sintaxi
 | `/masters/*` (5) | `m-channels`, `m-actions`, `m-parameters`, `m-catalogs`, `m-roles` | hecho (un componente, `data.section`) | `maestros.html` (+ `maestros-sin-identificar.html`: confirmar a qué sección pertenece) |
 | `/history` | `historial` | hecho | `historial.html` |
 | `/integrity` | `integridad` | hecho | `integridad.html` |
-| `/users` | `usuarios` | hecho | `usuarios.html` |
-| `/profiles` | `perfiles` | hecho | `perfiles.html` |
+| `/users` | `users` (ver) · `cap.security.admin` (cambiar) | **spec 002**: pre-alta, edición con estado e historial; cuatro archivos por componente | `usuarios.html` |
+| `/profiles` | `profiles` (ver) · `cap.security.admin` (cambiar) | **spec 002**: módulos, roles del motor, personas e historial; cuatro archivos por componente | `perfiles.html` |
 
 ## Receta para portar una pantalla
 1. Crear `core/api/<x>.api.ts` (clase abstracta = token DI) + `mock/` + `http/` y registrarla en `api.providers.ts`.
@@ -33,6 +33,7 @@ Todas las pantallas del prototipo están construidas con router (lazy), estados 
 - **Maestros**: nada se edita directo; cada cambio crea una solicitud (`MasterRequests`). Reglas: acción en uso no se desactiva, el último rol aprobador no se desactiva, parámetros con validación por código.
 - **Editor de flujos** (`features/flows/editor/`): réplica de `editor-borrador.html` — árbol de estructura con arrastrar y soltar, paneles de categoría/política/lógica con formulario de condición en línea, panel de validación y pestañas de recursos (variables, campos del request, catálogos con carga masiva por CSV pegado). Diferencias: los recursos se editan en un panel bajo la tabla (no en hoja lateral) y la carga masiva es un solo paso (pegar CSV) en lugar del asistente de 3 pasos. La validación (`flow-validation.ts`) bloquea el envío a revisión.
 - **Revisión**: control de cuatro ojos (quien editó no aprueba). Con mocks, el diálogo de aprobación permite simular conflicto (409) y error del motor.
+- **Seguridad (spec 002)**: «Usuarios» solo crea (pre-alta con usuario de red y correo, sin directorio: queda pendiente y sin perfil; el nombre llega con el primer ingreso) y edita cargo y estado; «Perfiles» asigna módulos con opciones y acciones, roles del motor (solicitar, aprobar, auditar) y personas (un solo perfil por persona) en una sola operación. Cambios directos con historial (pestaña «Historial» en ambas). Reglas: nadie se inactiva ni se quita a sí mismo, siempre queda un administrador (`cap.security.admin`) y un perfil activo con «aprobar». Conectado al backend real (spec 009, `admin.openapi.yaml` 1.5.0) bajo `{adminApiBaseUrl}/security/*` con `useMocks: false`: envoltura del motor, fechas ISO, `pageSize` en el historial y el 409 de «ya tiene alta» sin diálogo de conflicto; `m-roles` ya no se asigna a perfiles. Contrato en `specs/002-modulo-seguridad/contracts/security-api.md`; textos por i18n.
 - Matriz canal–producto y `GRIS` de acciones usan los tokens de tema existentes.
 - `maestros-sin-identificar.html` del prototipo se tomó como recursos del editor; confirmar.
 

@@ -1,0 +1,14 @@
+{
+  "/auth": {
+    "target": "http://172.18.14.45:5080",
+    "secure": false,
+    "changeOrigin": true,
+    "logLevel": "warn"
+  },
+  "/credits": {
+    "target": "http://172.18.14.45:5080",
+    "secure": false,
+    "changeOrigin": true,
+    "logLevel": "warn"
+  }
+}

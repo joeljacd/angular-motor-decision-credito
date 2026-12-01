@@ -1,10 +1,10 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { EMPTY, Observable } from 'rxjs';
+import { Observable } from 'rxjs';
 import { APP_CONFIG } from '../../config/app-config';
-import { MeInfo, Session } from '../../auth/auth.models';
-import { AuthApi } from '../auth.api';
 import { ChangeRequest, ChangeRequestsApi, NewChangeRequest } from '../change-requests.api';
+
+// Origen: specs/001-login/spec.md (FR-015) · tasks.md (T023)
 
 /**
  * Implementaciones contra el backend real.
@@ -12,23 +12,7 @@ import { ChangeRequest, ChangeRequestsApi, NewChangeRequest } from '../change-re
  */
 abstract class HttpBase {
   protected readonly http = inject(HttpClient);
-  protected readonly base = inject(APP_CONFIG).apiBaseUrl;
-}
-
-@Injectable()
-export class HttpAuthApi extends HttpBase implements AuthApi {
-  login(username: string, password: string): Observable<Session> {
-    return this.http.post<Session>(`${this.base}/auth/login`, { username, password });
-  }
-  me(): Observable<MeInfo> {
-    return this.http.get<MeInfo>(`${this.base}/me`);
-  }
-  demoUsers(): Observable<MeInfo[]> {
-    return EMPTY; // solo existe con mocks
-  }
-  impersonate(): Observable<Session> {
-    return EMPTY; // solo existe con mocks
-  }
+  protected readonly base = inject(APP_CONFIG).adminApiBaseUrl;
 }
 
 @Injectable()

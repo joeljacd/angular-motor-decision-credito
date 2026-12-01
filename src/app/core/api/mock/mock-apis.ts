@@ -1,26 +1,29 @@
 import { inject, Injectable } from '@angular/core';
 import { AuthService } from '../../auth/auth.service';
 import { NOW } from '../../util/clock';
-import { addDays, formatDmy } from '../../util/date';
+import { addDays, formatDmy, formatDmyHm } from '../../util/date';
 import { Observable, of, throwError } from 'rxjs';
 import { delay, map } from 'rxjs';
 import { MeInfo, Session } from '../../auth/auth.models';
 import { buildMeInfo } from '../../auth/me';
-import { AuthApi } from '../auth.api';
+import { AuthApi, AuthError } from '../auth.api';
+import { CLOCK } from '../../auth/clock';
 import { ChangeRequest, ChangeRequestsApi, NewChangeRequest } from '../change-requests.api';
 import { DEMO_USER_IDS } from './mock-data';
 import { MOCK_LATENCY_MS } from './mock-latency';
 import { MockDb } from './mock-db';
 
-/** Error con forma de HttpErrorResponse mínima, para que los mocks se comporten como el backend real. */
-export class MockApiError extends Error {
-  constructor(
-    readonly status: number,
-    message: string,
-  ) {
-    super(message);
-  }
-}
+// Origen: specs/002-modulo-seguridad/spec.md (FR-008, FR-013) · tasks.md (T010)
+// Origen: specs/001-login/spec.md (FR-003, FR-005, FR-008, FR-009, FR-012) · tasks.md (T016, T018, T020, T022)
+
+/** Contraseña que el simulador rechaza como «usuario o contraseña incorrectos» (cualquier otra no vacía entra). */
+export const MOCK_WRONG_PASSWORD = 'wrong';
+
+/** Duración del token de acceso simulado (como el real: 15 minutos). */
+const MOCK_TOKEN_TTL_MS = 15 * 60 * 1000;
+
+import { MockApiError } from '../api-error';
+export { MockApiError };
 
 export abstract class MockBase {
   protected readonly db = inject(MockDb);
@@ -33,25 +36,53 @@ export abstract class MockBase {
   }
 }
 
+/**
+ * Identidad simulada: cualquier usuario con contraseña no vacía obtiene token (como el AD con su clave), salvo
+ * `MOCK_WRONG_PASSWORD`. Quien no está en el simulador recibe «sin pre-alta» en `me`; quien está inactivo, sin perfil o
+ * con perfil inactivo, «sin acceso» (FR-003, FR-005).
+ */
 @Injectable()
 export class MockAuthApi extends MockBase implements AuthApi {
+  private readonly now = inject(NOW);
+  private readonly clock = inject(CLOCK);
+
   login(username: string, password: string): Observable<Session> {
-    const user = this.db.users.find((u) => u.username === username.trim().toLowerCase());
-    // Demo: cualquier contraseña no vacía es válida para los usuarios del directorio de prueba.
-    if (!user || !password) {
+    if (!password || password === MOCK_WRONG_PASSWORD) {
       return this.respond(() => 0).pipe(
         map(() => {
-          throw new MockApiError(401, 'Credenciales inválidas');
+          throw new AuthError('invalid-credentials', 400);
         }),
       );
     }
-    return this.respond(() => this.sessionFor(user.username));
+    const userId = username.trim().toLowerCase();
+    return this.respond(() => {
+      const user = this.db.users.find((u) => u.username === userId);
+      // Primer ingreso con el directorio activo: la pre-alta pasa de pendiente a activa (spec 002, FR-013).
+      if (user?.status === 'pending') {
+        user.status = 'active';
+        user.rowVersion++;
+      }
+      if (user?.status === 'active') user.lastAccess = formatDmyHm(this.now());
+      return this.sessionFor(userId, new Date(this.clock()).toISOString());
+    });
+  }
+
+  refresh(session: Session): Observable<Session> {
+    return this.respond(() => this.sessionFor(session.userId, session.startedAt));
+  }
+
+  revoke(): Observable<void> {
+    return this.respond(() => undefined);
   }
 
   me(session: Session): Observable<MeInfo> {
     const user = this.db.users.find((u) => u.username === session.userId);
-    if (!user) return throwError(() => new MockApiError(401, 'Sesión inválida'));
-    return this.respond(() => buildMeInfo(user, this.db.profiles.find((p) => p.id === user.profile)));
+    if (!user) return throwError(() => new AuthError('not-enrolled', 403));
+    const profile = this.db.profiles.find((p) => p.id === user.profile);
+    if (user.status !== 'active' || !profile || profile.status !== 'active') {
+      return throwError(() => new AuthError('no-access', 403));
+    }
+    return this.respond(() => buildMeInfo(user, profile));
   }
 
   demoUsers(): Observable<MeInfo[]> {
@@ -64,11 +95,18 @@ export class MockAuthApi extends MockBase implements AuthApi {
   }
 
   impersonate(userId: string): Observable<Session> {
-    return this.respond(() => this.sessionFor(userId));
+    return this.respond(() => this.sessionFor(userId, new Date(this.clock()).toISOString()));
   }
 
-  private sessionFor(userId: string): Session {
-    return { token: `mock.${userId}.${Date.now()}`, userId, startedAt: new Date().toISOString() };
+  private sessionFor(userId: string, startedAt: string): Session {
+    const stamp = this.clock();
+    return {
+      accessToken: `mock.${userId}.${stamp}`,
+      refreshToken: `mock-refresh.${userId}.${stamp}`,
+      expiresAt: new Date(stamp + MOCK_TOKEN_TTL_MS).toISOString(),
+      userId,
+      startedAt,
+    };
   }
 }
 

@@ -1,0 +1,127 @@
+<ui-page-header
+  [kicker]="'sec.kicker' | t"
+  [title]="'users.title' | t"
+  [description]="'users.description' | t"
+>
+  @if (canAdmin()) {
+    <button ui-button variant="primary" [disabled]="locked()" (click)="add()">
+      {{ 'users.add' | t }}
+    </button>
+  }
+</ui-page-header>
+
+<ui-card>
+  <ui-tabs [tabs]="tabs()" [(active)]="tab" />
+</ui-card>
+
+@switch (tab()) {
+  @case ('history') {
+    <ui-card padding="md">
+      <ui-change-log
+        [items]="historyRows()"
+        [total]="history.total()"
+        [page]="history.filter().page"
+        (pageChange)="history.setPage($event)"
+        [pageSize]="history.pageSize"
+        [loading]="history.loading()"
+        [error]="history.error()"
+        (rangeChange)="history.setRange($event.from, $event.to)"
+        (retry)="history.load()"
+      >
+        <ui-form-field [label]="'users.history.person' | t">
+          <ui-select
+            [options]="personOptions()"
+            [ngModel]="historyKey()"
+            (ngModelChange)="setHistoryKey($event)"
+          />
+        </ui-form-field>
+      </ui-change-log>
+    </ui-card>
+  }
+  @default {
+    <ui-stat-strip [stats]="stats()" />
+
+    <ui-filter-bar>
+      <ui-form-field [label]="'users.filter.text' | t">
+        <ui-input
+          [placeholder]="'users.filter.textPlaceholder' | t"
+          [ngModel]="draft().q"
+          (ngModelChange)="patch({ q: $event })"
+          (keydown.enter)="apply()"
+        />
+      </ui-form-field>
+      <ui-form-field [label]="'users.filter.profile' | t">
+        <ui-select
+          [options]="profileOptions()"
+          [ngModel]="draft().profile"
+          (ngModelChange)="patch({ profile: $event })"
+        />
+      </ui-form-field>
+      <ui-form-field [label]="'users.filter.status' | t">
+        <ui-select
+          [options]="statusOptions()"
+          [ngModel]="draft().status"
+          (ngModelChange)="patch({ status: $event })"
+        />
+      </ui-form-field>
+      <ng-container uiFilterActions>
+        <button ui-button (click)="clear()">{{ 'common.clear' | t }}</button>
+        <button ui-button variant="primary" (click)="apply()">{{ 'common.search' | t }}</button>
+      </ng-container>
+    </ui-filter-bar>
+
+    <ui-card padding="md">
+      <div class="toolbar">
+        <span class="count" aria-live="polite">{{
+          'common.records' | t: { n: users.filtered().length }
+        }}</span>
+        <label class="size">
+          {{ 'common.rows' | t }}
+          <ui-select
+            [compact]="true"
+            [options]="sizeOptions"
+            [ngModel]="users.size()"
+            (ngModelChange)="users.setSize($event)"
+          />
+        </label>
+      </div>
+
+      <div class="live" aria-live="polite">
+        @if (users.loading() && !users.loaded()) {
+          <span class="sr-only">{{ 'common.loading' | t }}</span>
+        }
+      </div>
+
+      @if (users.loading() && !users.loaded()) {
+        <ui-table-skeleton [rows]="6" />
+      } @else if (users.error()) {
+        <ui-empty-state [title]="'sec.loadError' | t">
+          <button ui-button (click)="retry()">{{ 'common.retry' | t }}</button>
+        </ui-empty-state>
+      } @else if (!users.filtered().length) {
+        <ui-empty-state [title]="'common.noResults' | t">
+          <button ui-button (click)="clear()">{{ 'users.clearFilters' | t }}</button>
+        </ui-empty-state>
+      } @else {
+        <app-users-table
+          [users]="users.pageItems()"
+          [profiles]="profiles.items()"
+          [me]="me()"
+          [canAdmin]="canAdmin()"
+          [locked]="locked()"
+          [blocked]="blocked()"
+          (edit)="edit($event)"
+          (toggleStatus)="toggle($event)"
+        />
+        <div class="foot">
+          <ui-pagination
+            [page]="users.page()"
+            (pageChange)="users.setPage($event)"
+            [pageSize]="users.size()"
+            [total]="users.filtered().length"
+          />
+        </div>
+      }
+    </ui-card>
+  }
+}

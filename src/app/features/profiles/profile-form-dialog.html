@@ -1,0 +1,63 @@
+<ui-modal-frame
+  [kicker]="(editing ? 'profiles.form.editKicker' : 'profiles.form.newKicker') | t"
+  [title]="
+    editing
+      ? ('profiles.form.editTitle' | t: { name: data.profile!.name })
+      : ('profiles.form.newTitle' | t)
+  "
+  [closable]="true"
+>
+  @if (error()) {
+    <ui-alert tone="error">{{ error() | t }}</ui-alert>
+  }
+
+  <form [formGroup]="form" (ngSubmit)="save()" novalidate class="fields">
+    <ui-form-field [label]="'profiles.form.code' | t">
+      <ui-input formControlName="code" [mono]="true" [maxlength]="20" />
+    </ui-form-field>
+    <ui-form-field [label]="'profiles.form.name' | t">
+      <ui-input formControlName="name" [maxlength]="80" />
+    </ui-form-field>
+    <ui-form-field class="wide" [label]="'profiles.form.description' | t">
+      <ui-input formControlName="description" [maxlength]="200" />
+    </ui-form-field>
+  </form>
+
+  @if (editing && activeMembers()) {
+    <p class="affects">{{ 'profiles.form.affects' | t: { n: activeMembers() } }}</p>
+  }
+
+  <section>
+    <h3>{{ 'profiles.form.modules' | t }}</h3>
+    <app-profile-modules-picker [(value)]="options" [disabled]="saving()" />
+  </section>
+
+  <section>
+    <h3>{{ 'profiles.form.roles' | t }}</h3>
+    <app-profile-roles-picker
+      [(value)]="roles"
+      [lockApprove]="lockApprove()"
+      [disabled]="saving()"
+    />
+  </section>
+
+  <section>
+    <h3>{{ 'profiles.form.members' | t }}</h3>
+    <app-profile-members-picker
+      [(value)]="members"
+      [users]="users.items()"
+      [profiles]="profiles.items()"
+      [profileId]="id"
+      [locked]="memberLocks()"
+      [me]="me()"
+      [disabled]="saving()"
+    />
+  </section>
+
+  <ng-container uiModalActions>
+    <button ui-button (click)="ref.close()">{{ 'common.cancel' | t }}</button>
+    <button ui-button variant="primary" [loading]="saving()" [disabled]="saving()" (click)="save()">
+      {{ (editing ? 'profiles.form.submitEdit' : 'profiles.form.submitNew') | t }}
+    </button>
+  </ng-container>
+</ui-modal-frame>

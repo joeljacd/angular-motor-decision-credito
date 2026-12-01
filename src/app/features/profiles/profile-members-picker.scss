@@ -1,0 +1,72 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+}
+.head ui-form-field {
+  flex: 1;
+  max-width: 320px;
+}
+.muted {
+  font-size: 12px;
+  color: var(--color-neutral-700);
+}
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--color-divider);
+  max-height: 300px;
+  overflow: auto;
+}
+li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 7px 10px;
+  border-top: 1px solid var(--color-divider);
+}
+li:first-child {
+  border-top: 0;
+}
+li.on {
+  background: var(--color-accent-100);
+}
+.who {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.mono {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--color-neutral-700);
+}
+.meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.loses {
+  font-size: 12px;
+  color: var(--color-warning-fg);
+}
+.reason {
+  font-size: 11px;
+  color: var(--color-warning-fg);
+}
+.empty {
+  justify-content: center;
+  font-size: 13px;
+  color: var(--color-neutral-700);
+}

@@ -1,0 +1,201 @@
+<ui-page-header
+  [kicker]="'sec.kicker' | t"
+  [title]="'profiles.title' | t"
+  [description]="'profiles.description' | t"
+>
+  @if (canAdmin()) {
+    <button ui-button variant="primary" [disabled]="locked()" (click)="openForm(null)">
+      {{ 'profiles.add' | t }}
+    </button>
+  }
+</ui-page-header>
+
+<ui-card>
+  <ui-tabs [tabs]="tabs()" [(active)]="tab" />
+</ui-card>
+
+@switch (tab()) {
+  @case ('history') {
+    <ui-card padding="md">
+      <ui-change-log
+        [items]="historyRows()"
+        [total]="history.total()"
+        [page]="history.filter().page"
+        (pageChange)="history.setPage($event)"
+        [pageSize]="history.pageSize"
+        [loading]="history.loading()"
+        [error]="history.error()"
+        (rangeChange)="history.setRange($event.from, $event.to)"
+        (retry)="history.load()"
+      >
+        <ui-form-field [label]="'profiles.history.profile' | t">
+          <ui-select
+            [options]="profileOptions()"
+            [ngModel]="historyKey()"
+            (ngModelChange)="setHistoryKey($event)"
+          />
+        </ui-form-field>
+      </ui-change-log>
+    </ui-card>
+  }
+  @default {
+    <ui-filter-bar>
+      <ui-form-field [label]="'profiles.filter.text' | t">
+        <ui-input
+          [placeholder]="'profiles.filter.textPlaceholder' | t"
+          [ngModel]="draft().q"
+          (ngModelChange)="patch({ q: $event })"
+          (keydown.enter)="apply()"
+        />
+      </ui-form-field>
+      <ui-form-field [label]="'profiles.filter.module' | t">
+        <ui-select
+          [options]="moduleOptions()"
+          [ngModel]="draft().module"
+          (ngModelChange)="patch({ module: $event })"
+        />
+      </ui-form-field>
+      <ui-form-field [label]="'profiles.filter.status' | t">
+        <ui-select
+          [options]="statusOptions()"
+          [ngModel]="draft().status"
+          (ngModelChange)="patch({ status: $event })"
+        />
+      </ui-form-field>
+      <ng-container uiFilterActions>
+        <button ui-button (click)="clear()">{{ 'common.clear' | t }}</button>
+        <button ui-button variant="primary" (click)="apply()">{{ 'common.search' | t }}</button>
+      </ng-container>
+    </ui-filter-bar>
+
+    <ui-card padding="md">
+      <div class="live" aria-live="polite">
+        @if (profiles.loading() && !profiles.loaded()) {
+          <span class="sr-only">{{ 'common.loading' | t }}</span>
+        }
+      </div>
+
+      @if (profiles.loading() && !profiles.loaded()) {
+        <ui-table-skeleton [rows]="5" />
+      } @else if (profiles.error()) {
+        <ui-empty-state [title]="'sec.loadError' | t">
+          <button ui-button (click)="retry()">{{ 'common.retry' | t }}</button>
+        </ui-empty-state>
+      } @else if (!profiles.filtered().length) {
+        <ui-empty-state [title]="'common.noResults' | t">
+          <button ui-button (click)="clear()">{{ 'users.clearFilters' | t }}</button>
+        </ui-empty-state>
+      } @else {
+        <div class="ui-table-wrap">
+          <table class="ui-table">
+            <thead>
+              <tr>
+                <th scope="col">{{ 'profiles.col.code' | t }}</th>
+                <th scope="col">{{ 'profiles.col.name' | t }}</th>
+                <th scope="col">{{ 'profiles.col.roles' | t }}</th>
+                <th scope="col">{{ 'profiles.col.options' | t }}</th>
+                <th scope="col">{{ 'profiles.col.members' | t }}</th>
+                <th scope="col">{{ 'profiles.col.status' | t }}</th>
+                @if (canAdmin()) {
+                  <th scope="col">{{ 'profiles.col.actions' | t }}</th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (p of profiles.filtered(); track p.id) {
+                <tr [class.inactive]="p.status === 'inactive'">
+                  <td class="mono">{{ p.code }}</td>
+                  <td>
+                    <div class="names">
+                      <strong>{{ p.name }}</strong>
+                      <span class="sub">{{ p.description }}</span>
+                    </div>
+                  </td>
+                  <td>
+                    <div class="caps">
+                      @for (r of p.roles; track r) {
+                        <ui-tag size="sm" tone="accent">{{ 'me.cap.' + r | t }}</ui-tag>
+                      } @empty {
+                        <ui-tag size="sm">{{ 'profiles.noRoles' | t }}</ui-tag>
+                      }
+                      @if (p.options.includes('cap.security.admin')) {
+                        <ui-tag size="sm" tone="info">{{ 'perm.cap.security.admin' | t }}</ui-tag>
+                      }
+                    </div>
+                  </td>
+                  <td>
+                    <div class="ticks-wrap">
+                      <div class="ticks" aria-hidden="true">
+                        @for (id of screenKeys; track id) {
+                          <span
+                            [class.on]="p.options.includes(id)"
+                            [title]="'nav.' + id | t"
+                          ></span>
+                        }
+                      </div>
+                      <span class="sub">{{ screenCount(p) }}/{{ screenKeys.length }}</span>
+                    </div>
+                  </td>
+                  <td>{{ p.members.length }}</td>
+                  <td>
+                    <ui-tag
+                      size="sm"
+                      [tone]="p.status === 'active' ? 'success' : 'neutral'"
+                      [dot]="true"
+                      >{{ 'profile.status.' + p.status | t }}</ui-tag
+                    >
+                  </td>
+                  @if (canAdmin()) {
+                    <td>
+                      <div class="row-actions">
+                        <button
+                          ui-button
+                          size="sm"
+                          variant="ghost"
+                          [disabled]="locked()"
+                          (click)="openForm(p)"
+                        >
+                          {{ 'profiles.edit' | t }}
+                        </button>
+                        @if (p.status === 'active') {
+                          @let reason = blocked().get(p.id);
+                          <button
+                            ui-button
+                            size="sm"
+                            variant="danger-ghost"
+                            [disabled]="locked() || !!reason"
+                            [attr.title]="reason ? (reason | t) : null"
+                            [attr.aria-describedby]="reason ? 'why-p' + p.id : null"
+                            (click)="toggle(p)"
+                          >
+                            {{ 'profiles.deactivate' | t }}
+                          </button>
+                          @if (reason) {
+                            <span class="sr-only" [id]="'why-p' + p.id">{{ reason | t }}</span>
+                          }
+                        } @else {
+                          <button
+                            ui-button
+                            size="sm"
+                            variant="ghost"
+                            [disabled]="locked()"
+                            (click)="toggle(p)"
+                          >
+                            {{ 'profiles.activate' | t }}
+                          </button>
+                        }
+                      </div>
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="foot" aria-live="polite">
+          {{ 'profiles.count' | t: { n: profiles.filtered().length } }}
+        </div>
+      }
+    </ui-card>
+  }
+}

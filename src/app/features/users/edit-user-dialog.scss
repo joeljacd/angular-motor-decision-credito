@@ -1,0 +1,46 @@
+ui-alert {
+  display: block;
+  margin-bottom: 14px;
+}
+.ro {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 0 0 14px;
+}
+.ro div {
+  padding: 8px 10px;
+  background: var(--color-neutral-200);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.ro dt {
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-neutral-700);
+}
+.ro dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  display: flex;
+  flex-direction: column;
+}
+.ro small {
+  font-size: 11px;
+  color: var(--color-neutral-700);
+}
+.mono {
+  font-family: var(--font-mono);
+}
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+@media (max-width: 560px) {
+  .ro {
+    grid-template-columns: 1fr;
+  }
+}

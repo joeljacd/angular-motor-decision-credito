@@ -5,6 +5,8 @@ import { inject, Injectable } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { ConfirmDialog, ConfirmOptions } from './confirm-dialog';
 
+// Origen: specs/002-modulo-seguridad/spec.md (FR-001, FR-004, FR-005) · tasks.md (T021, T030, T044)
+
 export interface ModalConfig<D = unknown> {
   /** Se recibe en el diálogo con `inject(DIALOG_DATA)`. */
   data?: D;
@@ -12,7 +14,7 @@ export interface ModalConfig<D = unknown> {
   width?: string;
   /** Bloquea cierre con Esc / clic fuera (p. ej. operaciones en curso). */
   disableClose?: boolean;
-  /** Distancia desde arriba. Por defecto min(12vh, 100px). */
+  /** Distancia desde arriba. Si no viene, el modal se centra en la pantalla. */
   top?: string;
 }
 
@@ -43,9 +45,15 @@ export class ModalService {
       backdropClass: 'ui-modal-backdrop',
       autoFocus: 'first-tabbable',
       restoreFocus: true,
-      positionStrategy: this.overlay.position().global().centerHorizontally().top(config.top ?? 'min(12vh, 100px)'),
+      positionStrategy: this.position(config.top),
       scrollStrategy: this.overlay.scrollStrategies.block(),
     });
+  }
+
+  /** Centrado en ambos ejes; con `top`, anclado a esa distancia. Un modal más alto que la pantalla hace scroll con el fondo (ver _overlay.scss). */
+  private position(top?: string) {
+    const strategy = this.overlay.position().global().centerHorizontally();
+    return top ? strategy.top(top) : strategy.centerVertically();
   }
 
   /** Resuelve true solo si el usuario confirma. */

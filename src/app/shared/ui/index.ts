@@ -1,7 +1,9 @@
+// Origen: specs/002-modulo-seguridad/spec.md (FR-016) · tasks.md (T015)
 // Barrel del kit de UI. Importar solo lo que se usa:  imports: [UiButton, UiInput, UiFormField]
 export * from './button/button';
 export * from './card/blueprint.directive';
 export * from './card/card';
+export * from './data/change-log/change-log';
 export * from './data/filter-bar';
 export * from './data/page-header';
 export * from './data/stat-strip';

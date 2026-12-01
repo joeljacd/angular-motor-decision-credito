@@ -3,36 +3,43 @@ import { environment } from '@env/environment';
 import { AuthApi } from './auth.api';
 import { ChangeRequestsApi } from './change-requests.api';
 import { HistoryApi } from './history.api';
-import { HttpAuthApi, HttpChangeRequestsApi } from './http/http-apis';
-import { HttpHistoryApi, HttpIntegrityApi, HttpMastersApi, HttpProfilesApi, HttpUsersApi, HttpWorkflowApi } from './http/http-audit-security';
-import { MastersApi } from './masters.api';
+import { HttpChangeRequestsApi } from './http/http-apis';
+import {
+  HttpHistoryApi, HttpIntegrityApi, HttpMastersApi, HttpProfilesApi, HttpSecurityHistoryApi, HttpUsersApi, HttpWorkflowApi,
+} from './http/http-audit-security';
+import { HttpAuthApi } from './http/http-auth.api';
 import { IntegrityApi } from './integrity.api';
-import { MockAuthApi, MockChangeRequestsApi } from './mock/mock-apis';
-import { MockWorkflowApi } from './mock/mock-flows';
-import { MockMastersApi } from './mock/mock-masters';
-import { MockHistoryApi, MockIntegrityApi } from './mock/mock-audit';
-import { MockProfilesApi, MockUsersApi } from './mock/mock-security';
+import { MastersApi } from './masters.api';
+import { mockApiProviders } from './mock/mock.providers';
 import { ProfilesApi } from './profiles.api';
+import { SecurityHistoryApi } from './security-history.api';
 import { UsersApi } from './users.api';
 import { WorkflowApi } from './workflow.api';
 
+// Origen: specs/002-modulo-seguridad/spec.md (FR-001, FR-016) · tasks.md (T011)
+// Origen: specs/001-login/spec.md (FR-012) · tasks.md (T011, T020)
+
 /**
- * Único punto donde se decide Mock vs HTTP. Al ser una constante de build (`environment.useMocks`),
- * el bundler elimina la implementación que no se usa.
+ * Único punto donde se decide Mock vs HTTP (`environment.useMocks`). Los simuladores se registran en
+ * `mock/mock.providers.ts`, que la compilación de producción reemplaza por una lista vacía (FR-012).
  *
- * Para agregar un API nuevo: 1) clase abstracta en `core/api/*.api.ts`, 2) mock en `mock/`,
- * 3) http en `http/`, 4) registrarlos aquí.
+ * Para agregar un API nuevo: 1) clase abstracta en `core/api/*.api.ts`, 2) mock en `mock/` y en `mock.providers.ts`,
+ * 3) http en `http/`, 4) registrarlo aquí.
  */
 export function provideApis(): EnvironmentProviders {
-  const useMocks = environment.useMocks;
-  return makeEnvironmentProviders([
-    { provide: AuthApi, useClass: useMocks ? MockAuthApi : HttpAuthApi },
-    { provide: ChangeRequestsApi, useClass: useMocks ? MockChangeRequestsApi : HttpChangeRequestsApi },
-    { provide: WorkflowApi, useClass: useMocks ? MockWorkflowApi : HttpWorkflowApi },
-    { provide: IntegrityApi, useClass: useMocks ? MockIntegrityApi : HttpIntegrityApi },
-    { provide: HistoryApi, useClass: useMocks ? MockHistoryApi : HttpHistoryApi },
-    { provide: UsersApi, useClass: useMocks ? MockUsersApi : HttpUsersApi },
-    { provide: MastersApi, useClass: useMocks ? MockMastersApi : HttpMastersApi },
-    { provide: ProfilesApi, useClass: useMocks ? MockProfilesApi : HttpProfilesApi },
-  ]);
+  return makeEnvironmentProviders(
+    environment.useMocks
+      ? mockApiProviders()
+      : [
+          { provide: AuthApi, useClass: HttpAuthApi },
+          { provide: ChangeRequestsApi, useClass: HttpChangeRequestsApi },
+          { provide: WorkflowApi, useClass: HttpWorkflowApi },
+          { provide: IntegrityApi, useClass: HttpIntegrityApi },
+          { provide: HistoryApi, useClass: HttpHistoryApi },
+          { provide: UsersApi, useClass: HttpUsersApi },
+          { provide: MastersApi, useClass: HttpMastersApi },
+          { provide: ProfilesApi, useClass: HttpProfilesApi },
+          { provide: SecurityHistoryApi, useClass: HttpSecurityHistoryApi },
+        ],
+  );
 }

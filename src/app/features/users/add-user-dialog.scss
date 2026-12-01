@@ -1,0 +1,15 @@
+.lead {
+  margin: 0 0 14px;
+  font-size: 14px;
+  color: var(--color-neutral-700);
+}
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.err {
+  margin: -6px 0 0;
+  font-size: 12px;
+  color: var(--color-error);
+}

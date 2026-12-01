@@ -2,7 +2,8 @@
   "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
   "version": 1,
   "cli": {
-    "packageManager": "npm"
+    "packageManager": "npm",
+    "analytics": false
   },
   "newProjectRoot": "projects",
   "projects": {
@@ -53,7 +54,12 @@
                 }
               ],
               "outputHashing": "all",
-              "fileReplacements": []
+              "fileReplacements": [
+                {
+                  "replace": "src/app/core/api/mock/mock.providers.ts",
+                  "with": "src/app/core/api/mock/mock.providers.prod.ts"
+                }
+              ]
             },
             "development": {
               "optimization": false,
@@ -76,7 +82,8 @@
               "buildTarget": "banco-amazonas-portal:build:production"
             },
             "development": {
-              "buildTarget": "banco-amazonas-portal:build:development"
+              "buildTarget": "banco-amazonas-portal:build:development",
+              "proxyConfig": "proxy.conf.json"
             }
           },
           "defaultConfiguration": "development"

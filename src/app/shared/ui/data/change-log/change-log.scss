@@ -1,0 +1,43 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+}
+.filters > * {
+  min-width: 180px;
+  flex: 1 1 180px;
+}
+.values {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+}
+.muted {
+  color: var(--color-neutral-700);
+}
+.mono {
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+.nowrap {
+  white-space: nowrap;
+}
+.foot {
+  display: flex;
+  justify-content: flex-end;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

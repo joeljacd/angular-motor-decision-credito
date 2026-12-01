@@ -1,0 +1,26 @@
+<ui-modal-frame [kicker]="'users.add.kicker' | t" [title]="'users.add.title' | t">
+  <p class="lead">{{ 'users.add.lead' | t }}</p>
+
+  <form class="fields" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <ui-form-field [label]="'users.add.username' | t">
+      <ui-input formControlName="username" [placeholder]="'users.add.usernamePlaceholder' | t" [mono]="true" autocomplete="off" />
+    </ui-form-field>
+    @if (usernameError()) {
+      <p class="err" role="alert">{{ usernameError() | t }}</p>
+    }
+    <ui-form-field [label]="'users.add.email' | t" [hint]="'users.add.emailHint' | t">
+      <ui-input type="email" formControlName="email" [placeholder]="'users.add.emailPlaceholder' | t" autocomplete="off" />
+    </ui-form-field>
+    @if (error()) {
+      <p class="err" role="alert">{{ error() | t }}</p>
+    }
+    <button type="submit" hidden aria-hidden="true" tabindex="-1"></button>
+  </form>
+
+  <ng-container uiModalActions>
+    <button ui-button (click)="ref.close()">{{ 'common.cancel' | t }}</button>
+    <button ui-button variant="primary" [loading]="saving()" [disabled]="saving()" (click)="save()">
+      {{ 'users.add.submit' | t }}
+    </button>
+  </ng-container>
+</ui-modal-frame>

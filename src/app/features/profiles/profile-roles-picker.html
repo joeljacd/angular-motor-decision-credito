@@ -1,0 +1,18 @@
+<p class="lead">{{ 'profiles.roles.lead' | t }}</p>
+<ul>
+  @for (role of roles; track role) {
+    <li>
+      <ui-checkbox
+        [ngModel]="isOn(role)"
+        (ngModelChange)="set(role, $event)"
+        [disabled]="disabled() || isLocked(role)"
+      >
+        {{ 'me.cap.' + role | t }}
+        <small>{{ 'role.' + role + '.hint' | t }}</small>
+      </ui-checkbox>
+      @if (isLocked(role)) {
+        <p class="reason" role="note">{{ 'sec.error.BA-SEC-LAST-APPROVER' | t }}</p>
+      }
+    </li>
+  }
+</ul>
