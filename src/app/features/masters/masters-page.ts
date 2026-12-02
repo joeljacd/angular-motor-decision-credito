@@ -1,10 +1,11 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { ActionsSection } from './actions-section';
+import { ActionsSection } from './actions/actions-section';
 import { CatalogsSection } from './catalogs-section';
 import { ChannelsProductsSection } from './channels-products/channels-products-section';
 import { ParametersSection } from './parameters-section';
 import { RolesSection } from './roles-section';
 
+// Origen: specs/004-acciones/spec.md (FR-001, FR-013) · tasks.md (T013)
 // Origen: specs/003-canales-productos/spec.md (FR-002, FR-014) · tasks.md (T018)
 
 /**

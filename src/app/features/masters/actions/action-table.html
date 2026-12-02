@@ -1,0 +1,70 @@
+<div class="toolbar">
+  <label class="field">
+    <span class="sr-only">{{ 'act.filter.text' | t }}</span>
+    <ui-input type="search" [placeholder]="'act.filter.placeholder' | t" [ngModel]="query()" (ngModelChange)="onQuery($event)" />
+  </label>
+  <label class="field">
+    <span class="sr-only">{{ 'act.filter.state' | t }}</span>
+    <ui-select [options]="stateOptions()" [ngModel]="state()" (ngModelChange)="onState($event)" />
+  </label>
+  <span class="count" aria-live="polite">{{ (filtered().length === 1 ? 'act.count.one' : 'act.count') | t: { n: filtered().length } }}</span>
+</div>
+
+@if (!rows().length) {
+  <ui-empty-state [title]="'act.empty' | t" />
+} @else if (!filtered().length) {
+  <ui-empty-state [title]="'act.empty.filtered' | t">
+    <button ui-button (click)="clear()">{{ 'act.filter.clear' | t }}</button>
+  </ui-empty-state>
+} @else {
+  <div class="ui-table-wrap">
+    <table class="ui-table">
+      <thead>
+        <tr>
+          <th scope="col">{{ 'act.col.action' | t }}</th>
+          <th scope="col">{{ 'act.col.severity' | t }}</th>
+          <th scope="col">{{ 'act.col.color' | t }}</th>
+          <th scope="col">{{ 'act.col.stops' | t }}</th>
+          <th scope="col">{{ 'act.col.active' | t }}</th>
+          <th scope="col" class="actions">{{ 'act.col.actions' | t }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of pageRows(); track row.code) {
+          <tr [class.off]="!row.active">
+            <td>
+              <span class="chip">
+                <span class="code" [style.background]="colorOf(row.color).bg" [style.color]="colorOf(row.color).fg">{{ row.code }}</span>
+                <span class="name">{{ row.name }}</span>
+              </span>
+            </td>
+            <td class="num">{{ row.severity }}</td>
+            <td>
+              <span class="tag-color" [style.background]="colorOf(row.color).bg" [style.color]="colorOf(row.color).fg">{{ colorLabel(row.color) }}</span>
+            </td>
+            <td>
+              <ui-tag size="sm" [tone]="row.stops ? 'error' : 'neutral'">{{ (row.stops ? 'act.yes' : 'act.no') | t }}</ui-tag>
+            </td>
+            <td>
+              <ui-tag size="sm" [tone]="row.active ? 'success' : 'neutral'">{{ (row.active ? 'act.yes' : 'act.no') | t }}</ui-tag>
+            </td>
+            <td>
+              <div class="row-actions">
+                @if (pendingOf()(row.code); as pending) {
+                  <ui-pending-mark [request]="pending" />
+                }
+                @if (rowActions(); as actions) {
+                  <ng-container [ngTemplateOutlet]="actions" [ngTemplateOutletContext]="{ $implicit: row }" />
+                }
+              </div>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <div class="foot">
+    <span class="showing" aria-live="polite">{{ 'act.showing' | t: { from: from(), to: to(), total: filtered().length } }}</span>
+    <ui-pagination [(page)]="page" [pageSize]="pageSize" [total]="filtered().length" />
+  </div>
+}

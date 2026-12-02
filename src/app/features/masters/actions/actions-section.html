@@ -1,0 +1,31 @@
+<ui-page-header [kicker]="'act.kicker' | t" [title]="'act.title' | t" [description]="'act.description' | t">
+  <button ui-button variant="primary" [disabled]="!canEdit()" [attr.title]="lockReason()" (click)="openNew()">{{ 'act.add' | t }}</button>
+</ui-page-header>
+
+<ng-template #rowActions let-row>
+  <button ui-button size="sm" variant="ghost" [disabled]="!!rowBlock(row)" [attr.title]="rowBlock(row)" (click)="edit(row)">
+    {{ 'act.action.edit' | t }}
+  </button>
+  @if (row.active) {
+    <button ui-button size="sm" variant="danger-ghost" [disabled]="!!rowBlock(row)" [attr.title]="rowBlock(row)" (click)="deactivate(row)">
+      {{ 'act.action.deactivate' | t }}
+    </button>
+  }
+</ng-template>
+
+<div class="states" aria-live="polite">
+  @if (lists.error()) {
+    <ui-card padding="md">
+      <ui-empty-state [title]="'act.state.error' | t">
+        <button ui-button (click)="retry()">{{ 'common.retry' | t }}</button>
+      </ui-empty-state>
+    </ui-card>
+  } @else if (!lists.loaded()) {
+    <span class="sr-only">{{ 'act.state.loading' | t }}</span>
+    <ui-card padding="md"><ui-table-skeleton [rows]="5" /></ui-card>
+  } @else {
+    <ui-card padding="md">
+      <app-action-table [rows]="lists.actions()" [pendingOf]="pendingOf" [rowActions]="rowActions" />
+    </ui-card>
+  }
+</div>

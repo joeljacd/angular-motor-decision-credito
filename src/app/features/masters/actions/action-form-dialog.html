@@ -1,0 +1,37 @@
+<ui-modal-frame [sheet]="true" [kicker]="'act.form.kicker' | t" [title]="title()" [closable]="true">
+  <div class="info">
+    <ui-icon name="info" [size]="16" />
+    <span>{{ 'act.form.notice' | t }}</span>
+  </div>
+
+  <form class="fields" [formGroup]="form" (ngSubmit)="save()" novalidate>
+    <ui-form-field [label]="'act.form.code' | t" [hint]="'act.form.codeHint' | t">
+      <ui-input formControlName="code" [mono]="true" autocomplete="off" />
+    </ui-form-field>
+    <ui-form-field [label]="'act.form.name' | t">
+      <ui-input formControlName="name" autocomplete="off" />
+    </ui-form-field>
+    <ui-form-field [label]="'act.form.severity' | t" [hint]="'act.form.severityHint' | t">
+      <ui-input formControlName="severity" inputmode="numeric" autocomplete="off" />
+    </ui-form-field>
+    <ui-form-field [label]="'act.form.color' | t">
+      <ui-select formControlName="color" [options]="colorOptions()" />
+    </ui-form-field>
+    <ui-checkbox formControlName="stops">{{ 'act.form.stops' | t }}</ui-checkbox>
+    <ui-checkbox formControlName="active">{{ 'act.form.active' | t }}</ui-checkbox>
+    <ui-form-field [label]="'act.form.comment' | t" [hint]="commentSaved ? '' : ('act.form.commentPending' | t)">
+      <ui-textarea formControlName="comment" [rows]="3" [placeholder]="'act.form.commentPlaceholder' | t" />
+    </ui-form-field>
+    @if (error()) {
+      <p [class]="pendingError() ? 'dup' : 'err'" role="alert">{{ error() | t }}</p>
+    }
+    <button type="submit" hidden aria-hidden="true" tabindex="-1"></button>
+  </form>
+
+  <ng-container uiModalActions>
+    <button ui-button (click)="ref.close()">{{ 'common.cancel' | t }}</button>
+    <button ui-button variant="primary" [loading]="saving()" [disabled]="saving()" (click)="save()">
+      {{ 'act.form.submit' | t }}
+    </button>
+  </ng-container>
+</ui-modal-frame>

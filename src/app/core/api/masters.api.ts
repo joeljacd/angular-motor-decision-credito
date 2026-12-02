@@ -1,5 +1,7 @@
 import { Observable } from 'rxjs';
 
+// Origen: specs/004-acciones/spec.md (FR-001, FR-008) · tasks.md (T007)
+
 /** Canal o producto (misma forma). */
 export interface CodedEntity {
   /** 1 a 4 dígitos */
@@ -8,19 +10,6 @@ export interface CodedEntity {
   enabled: boolean;
   /** Versiones de flujo asociadas: si > 0 no se puede eliminar, solo deshabilitar. */
   versions: number;
-}
-
-export type ActionColor = 'green' | 'yellow' | 'red' | 'gray';
-
-export interface ActionMaster {
-  /** Una letra mayúscula */
-  code: string;
-  name: string;
-  /** Única entre acciones; mayor severidad prevalece. */
-  severity: number;
-  color: ActionColor;
-  stops: boolean;
-  active: boolean;
 }
 
 export type CatalogSource = 'manual' | 'file' | 'service';
@@ -68,12 +57,9 @@ export interface MastersSnapshot {
   products: CodedEntity[];
   /** Combinaciones canal–producto habilitadas ("1-1"…). */
   matrix: string[];
-  actions: ActionMaster[];
   catalogs: CatalogHeader[];
   roles: RoleMapping[];
   parameters: ParameterSet;
-  /** Dónde se usa cada acción en las políticas: { E: ["PA-002 (No cumple) · …"] } */
-  actionUsage: Record<string, string[]>;
 }
 
 export abstract class MastersApi {

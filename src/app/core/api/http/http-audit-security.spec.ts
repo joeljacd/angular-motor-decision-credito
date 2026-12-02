@@ -188,31 +188,31 @@ describe('adaptadores HTTP de seguridad (admin.openapi.yaml 1.5.0)', () => {
       );
       http.expectOne(`${base}/security/profiles`).flush(fail('BA-SEC-DUPLICATE', [{ field: 'code' }]), { status: 422, statusText: 'Unprocessable' });
       const info = readApiError(await result);
-      expect(info).toEqual({ status: 422, code: 'BA-SEC-DUPLICATE', fields: ['code'] });
+      expect(info).toEqual({ status: 422, code: 'BA-SEC-DUPLICATE', fields: ['code'], policies: [] });
       expect(errorMessageKey(info)).toBe('sec.error.BA-SEC-DUPLICATE');
     });
 
     it('también un cuerpo plano y el error del simulador', () => {
-      expect(readApiError({ status: 422, code: 'BA-SEC-SELF' })).toEqual({ status: 422, code: 'BA-SEC-SELF', fields: [] });
-      expect(readApiError('x')).toEqual({ status: 0, code: null, fields: [] });
+      expect(readApiError({ status: 422, code: 'BA-SEC-SELF' })).toEqual({ status: 422, code: 'BA-SEC-SELF', fields: [], policies: [] });
+      expect(readApiError('x')).toEqual({ status: 0, code: null, fields: [], policies: [] });
     });
 
     it.each([
-      [{ status: 409, code: 'BA-SEC-ALREADY-ENROLLED', fields: [] }, 'sec.error.BA-SEC-ALREADY-ENROLLED'],
-      [{ status: 409, code: 'BA-CRE-3511', fields: [] }, 'sec.error.conflict'],
-      [{ status: 409, code: null, fields: [] }, 'sec.error.conflict'],
-      [{ status: 422, code: 'BA-SEC-UNKNOWN-OPTION', fields: [] }, 'sec.error.BA-SEC-UNKNOWN-OPTION'],
-      [{ status: 422, code: 'BA-SEC-UNKNOWN-ROLE', fields: [] }, 'sec.error.BA-SEC-UNKNOWN-ROLE'],
-      [{ status: 422, code: 'BA-CRE-1201', fields: ['email'] }, 'sec.error.validation'],
-      [{ status: 503, code: 'BA-CRE-5002', fields: [] }, 'sec.error.keyUnavailable'],
-      [{ status: 503, code: null, fields: [] }, 'sec.error.keyUnavailable'],
-      [{ status: 500, code: 'OTRO', fields: [] }, 'sec.error.generic'],
+      [{ status: 409, code: 'BA-SEC-ALREADY-ENROLLED', fields: [], policies: [] }, 'sec.error.BA-SEC-ALREADY-ENROLLED'],
+      [{ status: 409, code: 'BA-CRE-3511', fields: [], policies: [] }, 'sec.error.conflict'],
+      [{ status: 409, code: null, fields: [], policies: [] }, 'sec.error.conflict'],
+      [{ status: 422, code: 'BA-SEC-UNKNOWN-OPTION', fields: [], policies: [] }, 'sec.error.BA-SEC-UNKNOWN-OPTION'],
+      [{ status: 422, code: 'BA-SEC-UNKNOWN-ROLE', fields: [], policies: [] }, 'sec.error.BA-SEC-UNKNOWN-ROLE'],
+      [{ status: 422, code: 'BA-CRE-1201', fields: ['email'], policies: [] }, 'sec.error.validation'],
+      [{ status: 503, code: 'BA-CRE-5002', fields: [], policies: [] }, 'sec.error.keyUnavailable'],
+      [{ status: 503, code: null, fields: [], policies: [] }, 'sec.error.keyUnavailable'],
+      [{ status: 500, code: 'OTRO', fields: [], policies: [] }, 'sec.error.generic'],
     ])('%o → %s', (info, key) => {
       expect(errorMessageKey(info)).toBe(key);
     });
 
     it('el genérico se puede reemplazar', () => {
-      expect(errorMessageKey({ status: 500, code: null, fields: [] }, 'sec.loadError')).toBe('sec.loadError');
+      expect(errorMessageKey({ status: 500, code: null, fields: [], policies: [] }, 'sec.loadError')).toBe('sec.loadError');
     });
   });
 });

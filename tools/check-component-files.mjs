@@ -1,3 +1,4 @@
+// Origen: specs/004-acciones/spec.md (FR-013) · tasks.md (T002)
 // Origen: specs/001-login/spec.md (FR-014, SC-004) · tasks.md (T007)
 // Origen: specs/002-modulo-seguridad/spec.md (FR-010, SC-001) · tasks.md (T025, T033)
 // Origen: specs/003-canales-productos/spec.md (FR-014) · tasks.md (T026)
@@ -7,12 +8,13 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
-/** Carpetas que ya cumplen la regla; se agregan a medida que se migran (specs 001, 002 y 003). */
+/** Carpetas que ya cumplen la regla; se agregan a medida que se migran (specs 001, 002, 003 y 004). */
 const STRUCTURE_DIRS = [
   'src/app/features/auth',
   'src/app/features/users',
   'src/app/features/profiles',
   'src/app/features/masters/channels-products',
+  'src/app/features/masters/actions',
   'src/app/shared/ui/data/change-log',
   'src/app/shared/ui/data/pending-mark',
   'src/app/layout/dialogs',

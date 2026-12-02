@@ -1,0 +1,36 @@
+<ui-modal-frame [kicker]="'act.form.kicker' | t" [title]="(data.mode === 'blocked' ? 'act.usage.title' : 'act.confirm.title') | t: { code: data.code }">
+  @if (data.mode === 'blocked') {
+    <p class="body">
+      {{ (count ? 'act.usage.body' : 'act.usage.bodyUnknown') | t: { code: data.code, name: data.name, n: count } }}
+    </p>
+    @if (data.usage?.length) {
+      <ul class="list" role="list" tabindex="0" [attr.aria-label]="'act.usage.listLabel' | t">
+        @for (u of data.usage; track u.policyCode + u.result + u.channelCode + u.productCode + u.flowVersion) {
+          <li>
+            <span class="policy">{{ u.policyCode }}</span>{{ ' ' }}<span>({{ ('act.usage.result.' + u.result) | t }})</span>{{ ' ' }}<span class="where">
+              · {{ u.channelCode }} / {{ u.productCode }} · {{ 'act.usage.version' | t: { n: u.flowVersion } }} {{ ('act.usage.status.' + u.flowStatus) | t }}
+            </span>
+          </li>
+        }
+      </ul>
+    } @else if (data.policies?.length) {
+      <ul class="list" role="list" tabindex="0" [attr.aria-label]="'act.usage.listLabel' | t">
+        @for (p of data.policies; track p) {
+          <li><span class="policy">{{ p }}</span></li>
+        }
+      </ul>
+    }
+  } @else {
+    <p class="body">{{ 'act.confirm.body' | t }}</p>
+    <p class="notice">{{ 'act.form.notice' | t }}</p>
+  }
+
+  <ng-container uiModalActions>
+    @if (data.mode === 'blocked') {
+      <button ui-button variant="primary" cdkFocusInitial (click)="ref.close(false)">{{ 'act.usage.ok' | t }}</button>
+    } @else {
+      <button ui-button cdkFocusInitial (click)="ref.close(false)">{{ 'act.confirm.cancel' | t }}</button>
+      <button ui-button variant="danger" (click)="ref.close(true)">{{ 'act.confirm.ok' | t }}</button>
+    }
+  </ng-container>
+</ui-modal-frame>

@@ -1,8 +1,9 @@
 import { Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
-import { CodedEntity, ActionMaster, CatalogHeader, MastersApi, MastersSnapshot, ParameterSet, RoleMapping } from '../masters.api';
+import { CodedEntity, CatalogHeader, MastersApi, MastersSnapshot, ParameterSet, RoleMapping } from '../masters.api';
 import { MockBase } from './mock-apis';
 
+// Origen: specs/004-acciones/spec.md (FR-001, FR-008) · tasks.md (T007)
 // Origen: specs/003-canales-productos/spec.md (FR-001) · tasks.md (T010)
 
 const entity = (code: string, name: string, enabled: boolean, versions: number): CodedEntity => ({ code, name, enabled, versions });
@@ -14,13 +15,6 @@ export const CHANNELS = [
 export const PRODUCTS = [
   entity('1', 'Auto Plan', true, 2), entity('2', 'Consumo', true, 5), entity('3', 'Microcrédito', true, 0),
   entity('4', 'Tarjeta Joven', true, 0), entity('5', 'Hipotecario', false, 0),
-];
-const ACTIONS: ActionMaster[] = [
-  { code: 'C', name: 'COBIS', severity: 10, color: 'green', stops: false, active: true },
-  { code: 'E', name: 'ECA', severity: 20, color: 'yellow', stops: false, active: true },
-  { code: 'B', name: 'SOLICITUD BLOQUEADA', severity: 30, color: 'red', stops: true, active: true },
-  { code: 'R', name: 'RECHAZO TOTAL', severity: 40, color: 'red', stops: true, active: true },
-  { code: 'M', name: 'REVISIÓN MANUAL', severity: 50, color: 'gray', stops: false, active: false },
 ];
 const CATALOGS: CatalogHeader[] = [
   { code: 'NIVELES_ESTUDIO_ACEPTADOS', name: 'Niveles de estudio aceptados', source: 'manual', items: 5 },
@@ -56,22 +50,7 @@ export const MATRIX = ['1-1', '1-2', '2-1', '2-2', '3-2', '6-2'];
 export class MockMastersApi extends MockBase implements MastersApi {
   snapshot(): Observable<MastersSnapshot> {
     return this.respond(() => ({
-      channels: CHANNELS, products: PRODUCTS, matrix: MATRIX, actions: ACTIONS, catalogs: CATALOGS, roles: ROLES, parameters: PARAMETERS,
-      actionUsage: this.actionUsage(),
+      channels: CHANNELS, products: PRODUCTS, matrix: MATRIX, catalogs: CATALOGS, roles: ROLES, parameters: PARAMETERS,
     }));
-  }
-
-  /** Dónde se usa cada acción en el borrador vigente (bloquea desactivar acciones en uso). */
-  private actionUsage(): Record<string, string[]> {
-    const usage: Record<string, string[]> = {};
-    const labels = { pass: 'Cumple', fail: 'No cumple', missing: 'Falta dato' } as const;
-    for (const category of this.db.flowDraft.categories) {
-      for (const policy of category.policies) {
-        for (const key of ['pass', 'fail', 'missing'] as const) {
-          (usage[policy.results[key].action] ??= []).push(`${policy.code} (${labels[key]}) · 1 Solicitudes Web / 1 Auto Plan`);
-        }
-      }
-    }
-    return usage;
   }
 }

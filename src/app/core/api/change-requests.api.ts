@@ -1,11 +1,12 @@
 import { Observable } from 'rxjs';
 
+// Origen: specs/004-acciones/spec.md (FR-006) · tasks.md (T004)
 // Origen: specs/003-canales-productos/spec.md (FR-006, FR-007, FR-010, FR-013) · tasks.md (T007, T038)
 
 export type RequestStatus = 'pending' | 'approved' | 'rejected' | 'cancelled' | 'expired';
 
 /** Tipos de elemento del servicio que esta versión del portal sabe pedir (`entityType`). */
-export type EntityType = 'CHANNEL' | 'PRODUCT' | 'CHANNEL_PRODUCT';
+export type EntityType = 'CHANNEL' | 'PRODUCT' | 'CHANNEL_PRODUCT' | 'ACTION';
 /** Operación de la solicitud (`operation`). */
 export type EntityOperation = 'CREATE' | 'UPDATE' | 'ENABLE' | 'DISABLE';
 
@@ -15,8 +16,8 @@ export interface EntityChange {
   /** Código (`1`) o `canal/producto` (`1/2`). */
   key: string;
   operation: EntityOperation;
-  /** `{ name, active }` en altas y cambios de nombre; sin valor al habilitar o deshabilitar. */
-  value?: { name?: string; active?: boolean } | null;
+  /** `{ name, active }` en altas y cambios de canales y productos; una acción lleva además `severity`, `color` y `stopsEvaluation`; sin valor al habilitar o deshabilitar. */
+  value?: { name?: string; active?: boolean; severity?: number; color?: string; stopsEvaluation?: boolean } | null;
   /** «Comentario para el aprobador». El portal lo envía solo si `features.requestComment` está activo (el servicio todavía no lo guarda). */
   comment?: string;
 }

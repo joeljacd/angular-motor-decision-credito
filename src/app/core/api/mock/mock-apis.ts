@@ -9,11 +9,13 @@ import { MeInfo, Session } from '../../auth/auth.models';
 import { buildMeInfo } from '../../auth/me';
 import { AuthApi, AuthError } from '../auth.api';
 import { CLOCK } from '../../auth/clock';
-import { ChangeRequest, ChangeRequestFilter, ChangeRequestsApi, NewChangeRequest } from '../change-requests.api';
+import { ChangeRequest, ChangeRequestFilter, ChangeRequestsApi, EntityChange, NewChangeRequest } from '../change-requests.api';
+import { ACTIONS, actionUsage } from './mock-actions-data';
 import { DEMO_USER_IDS } from './mock-data';
 import { MOCK_LATENCY_MS } from './mock-latency';
 import { MockDb } from './mock-db';
 
+// Origen: specs/004-acciones/spec.md (FR-001, FR-008) · tasks.md (T007)
 // Origen: specs/002-modulo-seguridad/spec.md (FR-008, FR-013) · tasks.md (T010)
 // Origen: specs/001-login/spec.md (FR-003, FR-005, FR-008, FR-009, FR-012) · tasks.md (T016, T018, T020, T022)
 // Origen: specs/003-canales-productos/spec.md (FR-006, FR-010) · tasks.md (T010)
@@ -131,6 +133,7 @@ export class MockChangeRequestsApi extends MockBase implements ChangeRequestsApi
       if (entity && this.db.requests.some((r) => r.status === 'pending' && r.entityType === entity.type && r.entityKey === entity.key)) {
         throw new MockApiError(409, 'Ya hay una solicitud pendiente sobre el elemento', 'BA-CRE-3512');
       }
+      if (entity?.type === 'ACTION') this.checkAction(entity);
       const next = Math.max(0, ...this.db.requests.map((r) => Number(r.id.slice(3)))) + 1;
       const created: ChangeRequest = {
         ...text,
@@ -171,6 +174,23 @@ export class MockChangeRequestsApi extends MockBase implements ChangeRequestsApi
         req.rejectionReason = comment;
       }),
     );
+  }
+
+  /** Reglas del servicio para acciones: código repetido (1211), severidad repetida (1220) y desactivar una acción en uso (4302, con las políticas). */
+  private checkAction(entity: EntityChange): void {
+    const current = ACTIONS.find((a) => a.code === entity.key);
+    if (entity.operation === 'CREATE' && current) {
+      throw new MockApiError(400, 'Ya existe un elemento con ese código', 'BA-CRE-1211', [{ field: 'entityKey', code: 'BA-CRE-1211' }]);
+    }
+    const severity = entity.value?.severity;
+    if ((entity.operation === 'CREATE' || entity.operation === 'UPDATE') && ACTIONS.some((a) => a.code !== entity.key && a.severity === severity)) {
+      throw new MockApiError(400, 'Ya existe una acción con esa severidad', 'BA-CRE-1220', [{ field: 'severity', code: 'BA-CRE-1220' }]);
+    }
+    const deactivates = entity.operation === 'DISABLE' || (entity.operation === 'UPDATE' && entity.value?.active === false && current?.active);
+    const policies = deactivates ? actionUsage(this.db, entity.key).map((u) => u.policyCode) : [];
+    if (policies.length) {
+      throw new MockApiError(422, 'El elemento está en uso', 'BA-CRE-4302', [{ field: 'entityKey', code: 'BA-CRE-4302' }, { field: 'policies', code: policies.join(',') }]);
+    }
   }
 
   /** Aplica `mutate` a una solicitud que sigue pendiente; si no, 404/409. */
