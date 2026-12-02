@@ -2,13 +2,14 @@ import { computed, inject, Injectable, InjectionToken } from '@angular/core';
 import { ChangeRequest } from '../api/change-requests.api';
 import { AuthService } from '../auth/auth.service';
 import { I18nService } from '../i18n/i18n.service';
-import { daysUntil } from '../util/date';
+import { DateFormatService } from '../config/date-format.service';
 import { NOW } from '../util/clock';
 import { Tone } from '../util/tone';
 import { ChangeRequestsStore } from './change-requests.store';
 import { WorkflowStore } from './workflow.store';
 
 // Origen: specs/001-login/spec.md (FR-012) · tasks.md (T020)
+// Origen: specs/003-canales-productos/spec.md (FR-016) · tasks.md (T025)
 
 /**
  * Nombres para mostrar por usuario de red. Vacío contra el backend real (que debería devolver el nombre en cada solicitud);
@@ -70,6 +71,7 @@ export interface InboxRow {
 export class InboxService {
   private readonly auth = inject(AuthService);
   private readonly requests = inject(ChangeRequestsStore);
+  private readonly dates = inject(DateFormatService);
   private readonly workflow = inject(WorkflowStore);
   private readonly i18n = inject(I18nService);
   private readonly now = inject(NOW);
@@ -142,7 +144,7 @@ export class InboxService {
   }
 
   due(dmy: string): DueInfo | null {
-    const days = daysUntil(dmy, this.now());
+    const days = this.dates.daysUntil(dmy, this.now());
     return Number.isNaN(days) ? null : { days, urgent: days < 3 };
   }
 

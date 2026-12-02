@@ -1,0 +1,96 @@
+:host {
+  display: block;
+}
+/* Con muchos canales o productos la matriz se desplaza sin perder los encabezados. */
+.matrix-wrap {
+  max-height: 70vh;
+  overflow: auto;
+}
+.matrix th,
+.matrix td {
+  text-align: center;
+}
+.matrix thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--color-surface);
+}
+/* Los canales (filas) van en texto normal, como el prototipo; los productos (columnas) conservan el estilo de encabezado. */
+.matrix tbody th.rowhead {
+  text-transform: none;
+  letter-spacing: normal;
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--color-text);
+}
+.matrix .rowhead,
+.matrix .corner {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  text-align: left;
+  white-space: nowrap;
+  background: var(--color-surface);
+}
+.matrix thead .corner {
+  z-index: 3;
+}
+.dim {
+  opacity: 0.45;
+}
+.cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.switch {
+  position: relative;
+  width: 40px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--color-neutral-400);
+  background: var(--color-neutral-200);
+  cursor: pointer;
+  border-radius: 11px;
+  transition: background 0.12s;
+  span {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--color-surface);
+    transition: left 0.12s, background 0.12s;
+  }
+  &.on {
+    background: var(--color-accent);
+    border-color: var(--color-accent);
+    span {
+      left: 20px;
+      background: #fff;
+    }
+  }
+  &:disabled {
+    cursor: not-allowed;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}
+.hint {
+  margin: 12px 0 0;
+  font-size: 12px;
+  color: var(--color-neutral-700);
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

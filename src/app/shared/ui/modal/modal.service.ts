@@ -6,6 +6,7 @@ import { firstValueFrom } from 'rxjs';
 import { ConfirmDialog, ConfirmOptions } from './confirm-dialog';
 
 // Origen: specs/002-modulo-seguridad/spec.md (FR-001, FR-004, FR-005) · tasks.md (T021, T030, T044)
+// Origen: specs/003-canales-productos/spec.md (FR-007, FR-014) · tasks.md (T037)
 
 export interface ModalConfig<D = unknown> {
   /** Se recibe en el diálogo con `inject(DIALOG_DATA)`. */
@@ -16,6 +17,8 @@ export interface ModalConfig<D = unknown> {
   disableClose?: boolean;
   /** Distancia desde arriba. Si no viene, el modal se centra en la pantalla. */
   top?: string;
+  /** `right` abre un **panel lateral** pegado al borde derecho y a todo el alto de la pantalla (animación de entrada desde la derecha), en vez de un modal centrado. */
+  side?: 'right';
 }
 
 /**
@@ -35,17 +38,19 @@ export class ModalService {
   private readonly overlay = inject(Overlay);
 
   open<C, R = unknown, D = unknown>(component: ComponentType<C>, config: ModalConfig<D> = {}): DialogRef<R, C> {
+    const sheet = config.side === 'right';
     return this.dialog.open<R, D, C>(component, {
       data: config.data,
       width: config.width ?? 'min(460px, 100%)',
+      height: sheet ? '100dvh' : undefined,
       maxWidth: '100%',
       hasBackdrop: true,
       disableClose: config.disableClose ?? false,
-      panelClass: 'ui-modal-panel',
+      panelClass: sheet ? ['ui-modal-panel', 'ui-sheet-panel'] : 'ui-modal-panel',
       backdropClass: 'ui-modal-backdrop',
       autoFocus: 'first-tabbable',
       restoreFocus: true,
-      positionStrategy: this.position(config.top),
+      positionStrategy: sheet ? this.overlay.position().global().right('0').top('0') : this.position(config.top),
       scrollStrategy: this.overlay.scrollStrategies.block(),
     });
   }

@@ -14,3 +14,8 @@
 .cdk-global-overlay-wrapper:has(> .ui-modal-panel) { overflow-y: auto; padding: 0 16px; }
 // Centrado vertical (align-items: center en línea, ver ModalService): «safe» evita que un modal alto quede cortado arriba.
 .cdk-global-overlay-wrapper[style*='align-items: center']:has(> .ui-modal-panel) { align-items: safe center !important; }
+
+// Panel lateral (ModalService con side: 'right'): pegado a la derecha, a todo el alto, sin márgenes ni relleno alrededor y con entrada desde la derecha.
+.cdk-global-overlay-wrapper:has(> .ui-sheet-panel) { padding: 0; overflow: hidden; }
+.cdk-overlay-pane.ui-sheet-panel { margin: 0; max-height: none; animation: ui-sheet-in 0.2s ease both; }
+.ui-sheet-panel .cdk-dialog-container { height: 100%; }

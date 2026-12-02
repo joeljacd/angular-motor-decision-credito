@@ -1,0 +1,17 @@
+<ui-modal-frame [kicker]="'cp.confirm.kicker' | t" [title]="data.title">
+  <p class="body" [class.warning]="data.tone === 'warning'">{{ data.body }}</p>
+  @if (!data.notice) {
+    <p class="notice">{{ 'cp.form.notice' | t }}</p>
+  }
+
+  <ng-container uiModalActions>
+    @if (data.notice) {
+      <button ui-button variant="primary" cdkFocusInitial (click)="ref.close(false)">{{ 'common.close' | t }}</button>
+    } @else {
+      <button ui-button cdkFocusInitial (click)="ref.close(false)">{{ 'common.cancel' | t }}</button>
+      <button ui-button [variant]="data.tone === 'warning' ? 'danger' : 'primary'" (click)="ref.close(true)">
+        {{ 'cp.confirm.confirm' | t }}
+      </button>
+    }
+  </ng-container>
+</ui-modal-frame>

@@ -2,10 +2,12 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { AuthService } from '../../auth/auth.service';
 import { NOW } from '../../util/clock';
-import { addDays, formatDmy, formatDmyHm } from '../../util/date';
+import { addDays } from '../../util/date';
 import { FlowDocument, FlowResources } from '../flow.models';
 import { DraftSource, FlowState, FlowVersion, FlowWorkspace, PublishScenario, VersionDocument, WorkflowApi } from '../workflow.api';
 import { MockApiError, MockBase } from './mock-apis';
+
+// Origen: specs/003-canales-productos/spec.md (FR-016) · tasks.md (T025)
 
 const version = (number: number, status: FlowVersion['status'], seal: FlowVersion['seal'], publishedAt: string, approvedBy: string, validity: string): FlowVersion => ({
   number, status, seal, publishedAt, approvedBy, validity,
@@ -103,8 +105,8 @@ export class MockWorkflowApi extends MockBase implements WorkflowApi {
       this.db.flowDraft = source === 'empty' ? structuredClone(EMPTY_FLOW) : structuredClone(this.db.flowBaseline);
       this.db.flowResources = structuredClone(this.db.baselineResources);
       this.db.flow = {
-        status: 'editing', returnComment: '', openedBy: me.name, openedId: me.id, openedAt: formatDmy(this.now()),
-        editors: [me.id], editorNames: me.name, last: formatDmyHm(this.now()), expiresAt: formatDmy(addDays(this.now(), 15)), sentAt: '',
+        status: 'editing', returnComment: '', openedBy: me.name, openedId: me.id, openedAt: this.dates.date(this.now()),
+        editors: [me.id], editorNames: me.name, last: this.dates.dateTime(this.now()), expiresAt: this.dates.date(addDays(this.now(), 15)), sentAt: '',
       };
       return this.db.flow;
     });
@@ -125,7 +127,7 @@ export class MockWorkflowApi extends MockBase implements WorkflowApi {
   submit(): Observable<FlowState> {
     return this.respond(() => {
       this.requireStatus('editing');
-      this.db.flow = { ...this.db.flow, status: 'review', returnComment: '', sentAt: formatDmy(this.now()) };
+      this.db.flow = { ...this.db.flow, status: 'review', returnComment: '', sentAt: this.dates.date(this.now()) };
       return this.db.flow;
     });
   }
@@ -134,7 +136,7 @@ export class MockWorkflowApi extends MockBase implements WorkflowApi {
     return this.respond(() => {
       this.requireStatus('review');
       this.requireNotEditor();
-      this.db.flow = { ...this.db.flow, status: 'editing', returnComment: `${comment} — ${this.me().name}, ${formatDmy(this.now())}` };
+      this.db.flow = { ...this.db.flow, status: 'editing', returnComment: `${comment} — ${this.me().name}, ${this.dates.date(this.now())}` };
       return this.db.flow;
     });
   }
@@ -147,7 +149,7 @@ export class MockWorkflowApi extends MockBase implements WorkflowApi {
       if (scenario === 'error') throw new MockApiError(500, 'El motor no pudo cargar la versión');
       this.db.flowBaseline = structuredClone(this.db.flowDraft);
       this.db.baselineResources = structuredClone(this.db.flowResources);
-      this.db.flow = { ...this.db.flow, status: 'published', approvedBy: this.me().name, publishedAt: formatDmy(this.now()) };
+      this.db.flow = { ...this.db.flow, status: 'published', approvedBy: this.me().name, publishedAt: this.dates.date(this.now()) };
       return this.db.flow;
     });
   }
@@ -174,6 +176,6 @@ export class MockWorkflowApi extends MockBase implements WorkflowApi {
     const flow = this.db.flow;
     const editors = flow.editors.includes(me.id) ? flow.editors : [...flow.editors, me.id];
     const names = flow.editors.includes(me.id) ? flow.editorNames : `${flow.editorNames}, ${me.name}`;
-    this.db.flow = { ...flow, editors, editorNames: names, last: formatDmyHm(this.now()) };
+    this.db.flow = { ...flow, editors, editorNames: names, last: this.dates.dateTime(this.now()) };
   }
 }

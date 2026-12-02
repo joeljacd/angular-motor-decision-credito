@@ -2,10 +2,11 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { AuthService } from '../../auth/auth.service';
 import { NOW } from '../../util/clock';
-import { dmyToIso, formatDmyHm } from '../../util/date';
 import { HistoryApi, HistoryEntry, HistoryFilter, HistoryFilterOptions, HistoryPage } from '../history.api';
 import { ChainLink, IntegrityApi, IntegrityFinding, IntegrityReport } from '../integrity.api';
 import { MockBase } from './mock-apis';
+
+// Origen: specs/003-canales-productos/spec.md (FR-016) · tasks.md (T025)
 
 @Injectable()
 export class MockHistoryApi extends MockBase implements HistoryApi {
@@ -20,8 +21,8 @@ export class MockHistoryApi extends MockBase implements HistoryApi {
           (!filter.user || r.user === filter.user) &&
           (!filter.elementType || r.elementType === filter.elementType) &&
           (!text || r.element.toLowerCase().includes(text)) &&
-          (!filter.from || dmyToIso(r.timestamp) >= filter.from) &&
-          (!filter.to || dmyToIso(r.timestamp) <= filter.to),
+          (!filter.from || this.dates.toIsoDay(r.timestamp) >= filter.from) &&
+          (!filter.to || this.dates.toIsoDay(r.timestamp) <= filter.to),
       );
       return { items: rows.slice((page - 1) * size, page * size), total: rows.length };
     });
@@ -56,7 +57,7 @@ export class MockIntegrityApi extends MockBase implements IntegrityApi {
 
   verify(scenario: 'bad' | 'ok' = 'bad'): Observable<IntegrityReport> {
     return this.respond(() =>
-      this.report(scenario, `Verificación manual: ${formatDmyHm(this.now())} · ${this.auth.me()?.name ?? ''}`),
+      this.report(scenario, `Verificación manual: ${this.dates.dateTime(this.now())} · ${this.auth.me()?.name ?? ''}`),
     );
   }
 

@@ -1,20 +1,23 @@
 import { inject, Injectable } from '@angular/core';
 import { AuthService } from '../../auth/auth.service';
 import { NOW } from '../../util/clock';
-import { addDays, formatDmy, formatDmyHm } from '../../util/date';
+import { DateFormatService } from '../../config/date-format.service';
+import { addDays } from '../../util/date';
 import { Observable, of, throwError } from 'rxjs';
 import { delay, map } from 'rxjs';
 import { MeInfo, Session } from '../../auth/auth.models';
 import { buildMeInfo } from '../../auth/me';
 import { AuthApi, AuthError } from '../auth.api';
 import { CLOCK } from '../../auth/clock';
-import { ChangeRequest, ChangeRequestsApi, NewChangeRequest } from '../change-requests.api';
+import { ChangeRequest, ChangeRequestFilter, ChangeRequestsApi, NewChangeRequest } from '../change-requests.api';
 import { DEMO_USER_IDS } from './mock-data';
 import { MOCK_LATENCY_MS } from './mock-latency';
 import { MockDb } from './mock-db';
 
 // Origen: specs/002-modulo-seguridad/spec.md (FR-008, FR-013) · tasks.md (T010)
 // Origen: specs/001-login/spec.md (FR-003, FR-005, FR-008, FR-009, FR-012) · tasks.md (T016, T018, T020, T022)
+// Origen: specs/003-canales-productos/spec.md (FR-006, FR-010) · tasks.md (T010)
+// Origen: specs/003-canales-productos/spec.md (FR-016) · tasks.md (T025)
 
 /** Contraseña que el simulador rechaza como «usuario o contraseña incorrectos» (cualquier otra no vacía entra). */
 export const MOCK_WRONG_PASSWORD = 'wrong';
@@ -27,6 +30,8 @@ export { MockApiError };
 
 export abstract class MockBase {
   protected readonly db = inject(MockDb);
+  /** Formato de fecha del portal (parámetro de configuración): los simuladores arman sus fechas con él. */
+  protected readonly dates = inject(DateFormatService);
   private readonly latency = inject(MOCK_LATENCY_MS);
   protected respond<T>(factory: () => T): Observable<T> {
     return of(null).pipe(
@@ -62,7 +67,7 @@ export class MockAuthApi extends MockBase implements AuthApi {
         user.status = 'active';
         user.rowVersion++;
       }
-      if (user?.status === 'active') user.lastAccess = formatDmyHm(this.now());
+      if (user?.status === 'active') user.lastAccess = this.dates.dateTime(this.now());
       return this.sessionFor(userId, new Date(this.clock()).toISOString());
     });
   }
@@ -115,19 +120,25 @@ export class MockChangeRequestsApi extends MockBase implements ChangeRequestsApi
   private readonly auth = inject(AuthService);
   private readonly now = inject(NOW);
 
-  list(): Observable<ChangeRequest[]> {
-    return this.respond(() => this.db.requests);
+  list(filter?: ChangeRequestFilter): Observable<ChangeRequest[]> {
+    return this.respond(() => (filter?.status ? this.db.requests.filter((r) => r.status === filter.status) : this.db.requests));
   }
 
   create(request: NewChangeRequest): Observable<ChangeRequest> {
     return this.respond(() => {
+      const { entity, ...text } = request;
+      // Como el servicio: una sola solicitud pendiente por elemento (409 BA-CRE-3512).
+      if (entity && this.db.requests.some((r) => r.status === 'pending' && r.entityType === entity.type && r.entityKey === entity.key)) {
+        throw new MockApiError(409, 'Ya hay una solicitud pendiente sobre el elemento', 'BA-CRE-3512');
+      }
       const next = Math.max(0, ...this.db.requests.map((r) => Number(r.id.slice(3)))) + 1;
       const created: ChangeRequest = {
-        ...request,
+        ...text,
+        ...(entity ? { entityType: entity.type, entityKey: entity.key, operation: entity.operation } : {}),
         id: `SC-${String(next).padStart(4, '0')}`,
         requester: this.auth.me()?.id ?? '',
-        date: formatDmy(this.now()),
-        expiresAt: formatDmy(addDays(this.now(), 15)),
+        date: this.dates.date(this.now()),
+        expiresAt: this.dates.date(addDays(this.now(), 15)),
         status: 'pending',
       };
       this.db.requests.unshift(created);

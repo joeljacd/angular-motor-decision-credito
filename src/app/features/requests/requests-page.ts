@@ -7,13 +7,15 @@ import { STATUS_TONE } from '@core/state/inbox.service';
 import { SystemStatusStore } from '@core/state/system-status.store';
 import { UsersStore } from '@core/state/users.store';
 import { NOW } from '@core/util/clock';
-import { daysUntil } from '@core/util/date';
+import { DateFormatService } from '@core/config/date-format.service';
 import {
   ModalService, ToastService, UiAlert, UiButton, UiCard, UiCheckbox, UiEmptyState, UiFilterBar, UiFormField, UiOption,
   UiPageHeader, UiSelect, UiTableSkeleton, UiTag,
 } from '@shared/ui';
 import { TPipe } from '@core/i18n';
 import { RejectDialog } from './reject-dialog';
+
+// Origen: specs/003-canales-productos/spec.md (FR-016) · tasks.md (T025)
 
 /** Texto visible de cada estado de solicitud. */
 const STATUS_LABEL: Record<RequestStatus, string> = { pending: 'Pendiente', approved: 'Aprobada', rejected: 'Rechazada', cancelled: 'Cancelada', expired: 'Vencida' };
@@ -173,6 +175,7 @@ export class RequestsPage implements OnInit {
   private readonly modal = inject(ModalService);
   private readonly toast = inject(ToastService);
   private readonly now = inject(NOW);
+  private readonly dates = inject(DateFormatService);
 
   protected readonly filters = signal<Filters>({ status: '', type: '', requester: '', mine: false });
   /** Seleccionada: sigue al query param, pero el usuario puede cambiarla haciendo clic. */
@@ -235,7 +238,7 @@ export class RequestsPage implements OnInit {
   }
 
   protected dueDays(r: ChangeRequest): number {
-    return daysUntil(r.expiresAt, this.now());
+    return this.dates.daysUntil(r.expiresAt, this.now());
   }
 
   protected dueLabel(r: ChangeRequest): string {

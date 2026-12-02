@@ -12,10 +12,10 @@
 
 1. `useMocks: true` en `environment.development.ts` y `npm start`; entra con un usuario de demostración que pueda solicitar.
 2. Abre **Maestros → Canales y productos**: ves las pestañas **Canales**, **Productos** y **Canal–producto** con su total.
-3. En Canales: filtra por texto y por estado; «+ Canal» con código `ab` → «Código de 1 a 4 dígitos»; con un código ya existente → «Ese código ya existe»;
+3. En Canales: la tabla muestra Código, Nombre, Habilitado y **Versiones**; filtra por texto y por estado; «+ Canal» con código `ab` → «Código de 1 a 4 dígitos»; con un código ya existente → «Ese código ya existe»;
    con nombre de 101 caracteres → «Máximo 100 caracteres». Con datos válidos, la solicitud se crea, aparece el aviso con su número y la fila nueva **no**
    aparece (no rige hasta su aprobación).
-4. «Editar» un canal: solo cambia el nombre (el código está bloqueado). «Solicitar deshabilitar» y «Solicitar habilitar» piden confirmación.
+4. «Editar» un canal: se abre un **panel lateral** (entra por la derecha, con encabezado y pie fijos) que trae el aviso «Este cambio no rige hasta que otro aprobador lo apruebe.», el código bloqueado, el nombre y la casilla «Habilitado», el «Comentario para el aprobador» (con el aviso de que todavía no se guarda mientras `features.requestComment` esté apagado) y el botón «Crear solicitud de cambio». «Solicitar deshabilitar» y «Solicitar habilitar» piden confirmación. En un canal o producto **sin versiones** aparece «Solicitar eliminar» (en vez de deshabilitar): al pulsarlo se abre el aviso «en construcción» y no se crea ninguna solicitud.
 5. Un elemento con solicitud pendiente muestra la marca **«cambio pendiente»** (sin enlace); al pasar el cursor o con Tab muestra número, solicitante y
    fecha, y sus acciones quedan deshabilitadas.
 6. Pestaña **Canal–producto**: una celda apagada de una combinación que nunca existió pide un alta; una deshabilitada pide habilitar; una encendida pide

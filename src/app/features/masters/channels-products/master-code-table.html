@@ -1,0 +1,59 @@
+<div class="toolbar">
+  <label class="field">
+    <span class="sr-only">{{ 'cp.filter.text' | t }}</span>
+    <ui-input type="search" [placeholder]="'cp.filter.placeholder' | t" [ngModel]="query()" (ngModelChange)="onQuery($event)" />
+  </label>
+  <label class="field">
+    <span class="sr-only">{{ 'cp.filter.state' | t }}</span>
+    <ui-select [options]="stateOptions()" [ngModel]="state()" (ngModelChange)="onState($event)" />
+  </label>
+  <span class="count" aria-live="polite">{{ (filtered().length === 1 ? 'cp.count.one' : 'cp.count') | t: { n: filtered().length } }}</span>
+</div>
+
+@if (!rows().length) {
+  <ui-empty-state [title]="(kind() === 'channel' ? 'cp.empty.channels' : 'cp.empty.products') | t" />
+} @else if (!filtered().length) {
+  <ui-empty-state [title]="'cp.empty.filtered' | t">
+    <button ui-button (click)="clear()">{{ 'cp.filter.clear' | t }}</button>
+  </ui-empty-state>
+} @else {
+  <div class="ui-table-wrap">
+    <table class="ui-table">
+      <thead>
+        <tr>
+          <th scope="col">{{ 'cp.col.code' | t }}</th>
+          <th scope="col">{{ 'cp.col.name' | t }}</th>
+          <th scope="col">{{ 'cp.col.enabled' | t }}</th>
+          <th scope="col">{{ 'cp.col.versions' | t }}</th>
+          <th scope="col" class="actions">{{ 'cp.col.actions' | t }}</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of pageRows(); track row.code) {
+          <tr [class.off]="!row.enabled">
+            <td class="mono">{{ row.code }}</td>
+            <td>{{ row.name }}</td>
+            <td>
+              <ui-tag size="sm" [tone]="row.enabled ? 'success' : 'neutral'">{{ (row.enabled ? 'cp.yes' : 'cp.no') | t }}</ui-tag>
+            </td>
+            <td class="versions">{{ versionOf()(row.code) ?? '—' }}</td>
+            <td>
+              <div class="row-actions">
+                @if (pendingOf()(row.code); as pending) {
+                  <ui-pending-mark [request]="pending" />
+                }
+                @if (rowActions(); as actions) {
+                  <ng-container [ngTemplateOutlet]="actions" [ngTemplateOutletContext]="{ $implicit: row }" />
+                }
+              </div>
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  <div class="foot">
+    <span class="showing" aria-live="polite">{{ 'cp.showing' | t: { from: from(), to: to(), total: filtered().length } }}</span>
+    <ui-pagination [(page)]="page" [pageSize]="pageSize" [total]="filtered().length" />
+  </div>
+}

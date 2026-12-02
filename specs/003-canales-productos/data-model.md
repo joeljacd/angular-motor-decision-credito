@@ -14,7 +14,7 @@ Tipos del portal (en inglés, P-IX). Los estados y operaciones viajan como **có
 | `rowVersion` | `number` | versión de fila del servicio (para el conflicto `BA-CRE-3511`) |
 | `updatedBy`, `updatedAt` | `string`, `string` | auditoría; solo lectura (la fecha llega ISO y se muestra en el formato del portal) |
 
-Sin `versions`: el servicio no lo devuelve (research R-4). Sin eliminar (FR-009).
+Las **versiones** no vienen en el listado: se calculan aparte (`VersionCounts`).
 
 ## ChannelProduct (combinación)
 
@@ -56,7 +56,7 @@ aplanado; `decisionComment` → `comment`; `decidedBy` → `approver`.
 ### NewChangeRequest (entrada)
 
 Se agrega `entity?: { type, key, operation, value? }`. Con `entity`, el adaptador HTTP arma `{ entityType, entityKey, operation, proposedValue }`
-(research R-3) y **no** envía comentario ni los campos de texto del prototipo (`type`, `element`, `action`, `current`, `proposed`), que siguen usándose
+(research R-3) y envía el comentario **solo si** `features.requestComment` está activo (y tiene texto); no envía los campos de texto del prototipo (`type`, `element`, `action`, `current`, `proposed`), que siguen usándose
 solo con el simulador y las otras pantallas.
 
 ## Validaciones del formulario (antes de enviar)
@@ -91,3 +91,25 @@ Viven en `Environment` (los tres archivos de `src/environments/`) y se leen por 
 `null` (devuelve `''`); además `parse(texto)` (texto con el formato configurado → `Date` o `null`), `toIsoDay(texto)` (→ `yyyy-MM-dd`, comparable con `<input type="date">`) y
 `daysUntil(texto, hoy)` reemplazan a `parseDmy`, `dmyToIso` y `daysUntil` de `core/util/date.ts`. Los datos de dominio guardan las fechas como **ISO** (`updatedAt`, `createdAt`) o como texto ya formateado por el adaptador (`ChangeRequest.date` y
 `expiresAt`, que arma el adaptador con el servicio); las plantillas nuevas formatean con el pipe.
+
+## VersionCounts (versiones de flujo por canal y producto)
+
+| Campo | Tipo | Regla |
+|---|---|---|
+| `channels` | `Record<string, number>` | código de canal → cantidad de versiones de flujo (suma de sus combinaciones) |
+| `products` | `Record<string, number>` | código de producto → cantidad de versiones |
+
+`ChannelsProductsApi.versionCounts()` puede devolver `null` si no se pudo obtener (sin permiso, error): la columna muestra «—» y no se ofrece «Solicitar eliminar». Un código sin combinaciones
+tiene 0 versiones. Las acciones por fila salen de `enabled` y de las versiones (research R-13).
+
+## Modal de alta y edición
+
+| Campo | Alta | Edición |
+|---|---|---|
+| Código | editable (1 a 4 dígitos, único) | bloqueado |
+| Nombre | obligatorio, hasta 100 caracteres | obligatorio, hasta 100 caracteres |
+| Habilitado | casilla, por defecto sí | casilla con el valor vigente |
+| Comentario para el aprobador | opcional, hasta 500 caracteres | opcional, hasta 500 caracteres |
+| Solicitud | `CREATE` con `{ name, active }` | `UPDATE` con `{ name, active }` |
+
+El formulario se abre como **panel lateral** (research R-14).

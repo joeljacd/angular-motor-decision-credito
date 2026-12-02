@@ -21,7 +21,7 @@ abstract class ChannelsProductsApi {
 
 | Método | Ruta | Parámetros | `data` |
 |---|---|---|---|
-| `GET` | `/channels` | `page`, `pageSize` (máx. 200), `sort=code` | `{ items: [{ code, name, active, rowVersion, … }], page, pageSize, total }` |
+| `GET` | `/channels` | `page`, `pageSize` (máx. 200); sin `sort`: el adaptador ordena el código como número | `{ items: [{ code, name, active, rowVersion, … }], page, pageSize, total }` |
 | `GET` | `/products` | igual | igual |
 | `GET` | `/channel-products` | igual | `{ items: [{ channelCode, productCode, active, rowVersion, … }], … }` |
 | `GET` | `/change-requests` | `page`, `pageSize`, `status=PENDING` (opcional en `list(filter?)`), `sort=-requestedAt` | `{ items: [ChangeRequest], page, pageSize, total }` |
@@ -33,9 +33,14 @@ El adaptador repite la petición con `page = 2, 3…` hasta reunir `total` eleme
 `ChangeRequest` (servicio): `id` (entero), `entityType`, `entityKey`, `operation`, `status` (`PENDING`, `APPROVED`, `REJECTED`, `CANCELLED`,
 `EXPIRED`), `currentValue`, `proposedValue`, `requestedBy`, `requestedAt`, `decidedBy`, `decidedAt`, `decisionComment`, `expiresAt`, `rowVersion`. Una solicitud real de dev: `{ id: 5, entityType: "SEAL_VERSION", entityKey: "1-1-2", operation: "SEAL", status: "APPROVED", currentValue: {…}, proposedValue: null, requestedBy, requestedAt, decidedBy, decidedAt, decisionComment: null, expiresAt, rowVersion: 2 }` (sin `highlight` cuando no aplica).
 
+## Versiones de flujo (columna «Versiones»)
+
+`GET /flows/{channel}/{product}` → `data: { channel, product, versions: [{ version, status, sealed, … }] }`. El portal cuenta `versions.length` por cada combinación y suma por canal y por producto
+(research R-13). Errores (`403`, `404`, `500`) dejan el conteo en «—».
+
 ## Escritura: crear la solicitud
 
-`POST /change-requests`, cuerpo `{ entityType, entityKey, operation, proposedValue }` → `201` con la solicitud creada. **No hay campo de comentario.**
+`POST /change-requests`, cuerpo `{ entityType, entityKey, operation, proposedValue }` → `201` con la solicitud creada. **Hoy no hay campo de comentario**: la spec `012-comentario-solicitud-cambio` del backend lo agrega como `comment` (opcional, hasta 500 caracteres; el servicio lo devolverá como `requestComment`). El portal lo envía solo con `features.requestComment` activo.
 Valores en [research.md R-3](../research.md). Una sola solicitud pendiente por `(entityType, entityKey)`.
 
 ## Errores que la pantalla traduce

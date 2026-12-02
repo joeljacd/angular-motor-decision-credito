@@ -1,0 +1,17 @@
+<span
+  class="mark"
+  tabindex="0"
+  [attr.aria-describedby]="detailId"
+  (mouseenter)="show()"
+  (mouseleave)="hide()"
+  (focus)="show()"
+  (blur)="hide()"
+  (keydown.escape)="hide()"
+>
+  <span class="dot" aria-hidden="true"></span>{{ 'cp.pending.label' | t }} · {{ request().id }}
+</span>
+<span class="detail" role="tooltip" [id]="detailId" [class.open]="open()">
+  <span class="row"><span class="k">{{ 'cp.pending.request' | t }}</span><span class="v mono">{{ request().id }}</span></span>
+  <span class="row"><span class="k">{{ 'cp.pending.requester' | t }}</span><span class="v">{{ request().requester }}</span></span>
+  <span class="row"><span class="k">{{ 'cp.pending.date' | t }}</span><span class="v">{{ request().date }}</span></span>
+</span>

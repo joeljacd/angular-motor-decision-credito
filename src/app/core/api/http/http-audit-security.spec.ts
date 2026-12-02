@@ -4,12 +4,13 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
 import { APP_CONFIG, provideAppConfig } from '../../config/app-config';
-import { formatDmy, formatDmyHm } from '../../util/date';
+import { DateFormatService } from '../../config/date-format.service';
 import { errorMessageKey, readApiError } from '../api-error';
 import { HttpProfilesApi, HttpSecurityHistoryApi, HttpUsersApi } from './http-audit-security';
 
 // Origen: specs/002-modulo-seguridad/spec.md (FR-001, FR-002, FR-008, FR-013, FR-016) · tasks.md (T011, T012, T040, T041)
 // Origen: specs/001-login/spec.md (FR-015) · tasks.md (T023)
+// Origen: specs/003-canales-productos/spec.md (FR-016) · tasks.md (T005)
 
 /** Envoltura del motor (`{ success, data, error, meta }`). */
 const ok = <T>(data: T) => ({ success: true, data, error: null, meta: {} });
@@ -73,7 +74,7 @@ describe('adaptadores HTTP de seguridad (admin.openapi.yaml 1.5.0)', () => {
         jobTitle: 'Jefe',
         profile: 2,
         status: 'active',
-        lastAccess: formatDmyHm(new Date(USER.lastAccess)),
+        lastAccess: TestBed.inject(DateFormatService).dateTime(USER.lastAccess),
         rowVersion: 3,
       });
       // Sin nombre todavía (no ingresó): se muestra el usuario de red.
@@ -115,7 +116,7 @@ describe('adaptadores HTTP de seguridad (admin.openapi.yaml 1.5.0)', () => {
         ...PROFILE,
         description: '',
         status: 'active',
-        updatedAt: formatDmy(new Date(PROFILE.updatedAt)),
+        updatedAt: TestBed.inject(DateFormatService).date(PROFILE.updatedAt),
       });
     });
 
@@ -177,7 +178,7 @@ describe('adaptadores HTTP de seguridad (admin.openapi.yaml 1.5.0)', () => {
     const result = await page;
     expect(result.total).toBe(4);
     expect(result.items.map((c) => c.type)).toEqual(['status', 'members', 'created', 'data']);
-    expect(result.items[0]).toMatchObject({ id: 'h1', label: 'Luis Mora', at: formatDmyHm(new Date(item.at)), key: 'lmora' });
+    expect(result.items[0]).toMatchObject({ id: 'h1', label: 'Luis Mora', at: TestBed.inject(DateFormatService).dateTime(item.at), key: 'lmora' });
   });
 
   describe('errores (T041)', () => {

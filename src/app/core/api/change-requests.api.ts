@@ -1,6 +1,25 @@
 import { Observable } from 'rxjs';
 
+// Origen: specs/003-canales-productos/spec.md (FR-006, FR-007, FR-010, FR-013) · tasks.md (T007, T038)
+
 export type RequestStatus = 'pending' | 'approved' | 'rejected' | 'cancelled' | 'expired';
+
+/** Tipos de elemento del servicio que esta versión del portal sabe pedir (`entityType`). */
+export type EntityType = 'CHANNEL' | 'PRODUCT' | 'CHANNEL_PRODUCT';
+/** Operación de la solicitud (`operation`). */
+export type EntityOperation = 'CREATE' | 'UPDATE' | 'ENABLE' | 'DISABLE';
+
+/** Solicitud estructurada, como la espera el servicio: `{ entityType, entityKey, operation, proposedValue }`. Sin comentario: el servicio no lo guarda al crear. */
+export interface EntityChange {
+  type: EntityType;
+  /** Código (`1`) o `canal/producto` (`1/2`). */
+  key: string;
+  operation: EntityOperation;
+  /** `{ name, active }` en altas y cambios de nombre; sin valor al habilitar o deshabilitar. */
+  value?: { name?: string; active?: boolean } | null;
+  /** «Comentario para el aprobador». El portal lo envía solo si `features.requestComment` está activo (el servicio todavía no lo guarda). */
+  comment?: string;
+}
 
 export interface ChangeRequest {
   id: string;
@@ -21,14 +40,26 @@ export interface ChangeRequest {
   current: Record<string, string>;
   proposed: Record<string, string>;
   comment: string;
+  /** Con el servicio real: tipo, clave y operación de la solicitud (así se reconoce lo pendiente de un elemento). */
+  entityType?: string;
+  entityKey?: string;
+  operation?: string;
 }
 
-/** Datos para crear una solicitud; el backend asigna id, fechas y solicitante. */
-export type NewChangeRequest = Pick<ChangeRequest, 'type' | 'element' | 'action' | 'current' | 'proposed' | 'comment'>;
+/**
+ * Datos para crear una solicitud; el backend asigna id, fechas y solicitante. Los campos de texto los usan los simuladores y las pantallas
+ * que aún no hablan con el servicio; con `entity`, el adaptador HTTP envía solo la solicitud estructurada.
+ */
+export type NewChangeRequest = Pick<ChangeRequest, 'type' | 'element' | 'action' | 'current' | 'proposed' | 'comment'> & { entity?: EntityChange };
+
+/** Filtro del listado: con `status` el servicio devuelve solo ese estado (`?status=PENDING`). */
+export interface ChangeRequestFilter {
+  status?: RequestStatus;
+}
 
 export abstract class ChangeRequestsApi {
-  /** GET /change-requests */
-  abstract list(): Observable<ChangeRequest[]>;
+  /** GET /change-requests (todas las páginas; con `filter.status`, solo ese estado) */
+  abstract list(filter?: ChangeRequestFilter): Observable<ChangeRequest[]>;
   /** POST /change-requests */
   abstract create(request: NewChangeRequest): Observable<ChangeRequest>;
   /** POST /change-requests/{id}/cancel */

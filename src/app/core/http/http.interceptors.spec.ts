@@ -14,6 +14,7 @@ import { authInterceptor, errorInterceptor } from './http.interceptors';
 
 // Origen: specs/001-login/spec.md (FR-005, FR-008, FR-015, SC-002) · tasks.md (T016, T017, T023)
 // Origen: specs/002-modulo-seguridad/spec.md (FR-008) · tasks.md (T041)
+// Origen: specs/003-canales-productos/spec.md (FR-012) · tasks.md (T013)
 
 const ADMIN = '/credits/decision-engine-admin/api/v1/admin';
 const START = Date.parse('2026-11-29T10:00:00Z');
@@ -213,6 +214,24 @@ describe('interceptores HTTP', () => {
         .flush({ success: false, data: null, error: { code: 'BA-SEC-ALREADY-ENROLLED' } }, { status: 409, statusText: 'Conflict' });
       await expect(result).rejects.toMatchObject({ status: 409 });
       expect(feedback.conflict).not.toHaveBeenCalled();
+    });
+
+    it('el 409 de «ya hay una solicitud pendiente» (BA-CRE-3512) no abre el diálogo de conflicto (lo muestra quien pidió el cambio, spec 003 T013)', async () => {
+      const result = firstValueFrom(http.post(`${ADMIN}/change-requests`, {}));
+      backend
+        .expectOne(`${ADMIN}/change-requests`)
+        .flush({ success: false, data: null, error: { code: 'BA-CRE-3512' } }, { status: 409, statusText: 'Conflict' });
+      await expect(result).rejects.toMatchObject({ status: 409 });
+      expect(feedback.conflict).not.toHaveBeenCalled();
+    });
+
+    it('el 409 de «el elemento cambió» (BA-CRE-3511) sí abre el diálogo de conflicto', async () => {
+      const result = firstValueFrom(http.post(`${ADMIN}/change-requests`, {}));
+      backend
+        .expectOne(`${ADMIN}/change-requests`)
+        .flush({ success: false, data: null, error: { code: 'BA-CRE-3511' } }, { status: 409, statusText: 'Conflict' });
+      await expect(result).rejects.toMatchObject({ status: 409 });
+      expect(feedback.conflict).toHaveBeenCalledTimes(1);
     });
 
     it('no reacciona a /admin/me ni al servicio de identidad: esos errores los muestra el login (FR-005)', async () => {

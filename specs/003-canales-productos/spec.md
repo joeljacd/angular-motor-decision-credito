@@ -29,6 +29,15 @@ persona (regla del motor, spec 007 del backend, FR-047 a FR-049). Depende de `00
 
 - Q: ¿Qué formato de fecha muestra el aplicativo y de dónde sale? → A: **dd/MM/yyyy** (con hora, dd/MM/yyyy HH:mm), tomado de un **parámetro de configuración** del portal y no escrito a mano en cada pantalla (FR-016).
 
+### Session 2026-12-01 (comparación con el prototipo)
+
+- Q: ¿Se agrega la columna «Versiones» del prototipo? → A: **Sí, calculada**: el adaptador suma las versiones de cada combinación con `GET /flows/{canal}/{producto}` (una llamada por combinación); si no se puede obtener (sin permiso de Flujos o error), muestra «—» (FR-003).
+- Q: ¿Qué se hace con «Solicitar eliminar» del prototipo? → A: **Se muestra como en el prototipo** (en los elementos sin versiones) pero **al pulsarlo abre un aviso «en construcción»** y no crea ninguna solicitud: el servicio todavía no permite eliminar (FR-009).
+- Q: ¿El formulario de «Editar» y «+ Canal» sigue el del prototipo? → A: **Sí, y el prototipo lo abre como un panel lateral** que entra por la derecha (no como un modal centrado), con encabezado y pie fijos: aviso «no rige hasta que otro aprobador lo apruebe», código, nombre, **«Habilitado»**, **«Comentario para el aprobador»** y el botón «Crear solicitud de cambio» (FR-007).
+- Q: ¿Se agrega el «Comentario para el aprobador» del prototipo si el servicio no lo guarda? → A: **Sí, el campo se agrega** y se pide al backend una **nueva spec** (`ba-motor-credito-backend/specs/012-comentario-solicitud-cambio`). El backend la está implementando, así que el portal **ya lo envía** (`features.requestComment = true` en los entornos); si el servicio no lo guardara todavía (parámetro en `false`), el portal lo muestra pero no lo envía y avisa debajo del campo (FR-007).
+- Q: ¿Las acciones de la fila se unen o quedan separadas como el prototipo? → A: **Separadas, como el prototipo**: sin versiones se ofrece «Solicitar eliminar» (en construcción) y no «Solicitar deshabilitar»; el elemento habilitado sin versiones se deshabilita desde «Editar» (FR-009).
+- Q: ¿Cómo se escribe el contador de la tabla? → A: «1 registro vigente» con uno y «N registros vigentes» en los demás casos, incluido el cero (FR-003).
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Consultar canales, productos y combinaciones (Priority: P1)
@@ -69,18 +78,20 @@ aprobación», la marca de «cambio pendiente» en la fila (con su detalle) y qu
 
 **Acceptance Scenarios**:
 
-1. **Given** la pestaña Canales (o Productos), **When** pulsa «+ Canal» (o «+ Producto»), llena código y nombre y envía,
+1. **Given** la pestaña Canales (o Productos), **When** pulsa «+ Canal» (o «+ Producto»), llena código y nombre (y deja «Habilitado» como quiera) y envía,
    **Then** se crea una solicitud de alta, ve el aviso con el número de solicitud y la tabla no cambia todavía.
 2. **Given** un código con letras, vacío o de más de 4 dígitos, **When** intenta enviar, **Then** el campo muestra «Código de 1 a 4 dígitos» y
    no se crea nada.
 3. **Given** un código que ya existe en esa tabla **o** que ya tiene una solicitud de alta pendiente, **When** intenta enviar, **Then** el campo muestra
    «Ese código ya existe» y no se crea nada.
 4. **Given** un nombre vacío o de más de 100 caracteres, **When** intenta enviar, **Then** el campo muestra el error y no se crea nada.
-5. **Given** un canal existente, **When** elige «Editar», **Then** puede cambiar solo el nombre (el código no se edita) y al enviar se crea una
-   solicitud de cambio con el valor actual y el propuesto.
+5. **Given** un canal existente, **When** elige «Editar», **Then** ve el panel lateral del prototipo y puede cambiar el nombre y «Habilitado» (el código no se edita), y al enviar «Crear solicitud de cambio» se crea una
+   solicitud con el valor actual y el propuesto.
 6. **Given** un canal habilitado, **When** elige «Solicitar deshabilitar» y confirma, **Then** se crea la solicitud; el diálogo explica que al
    aprobarse el motor deja de evaluar sus combinaciones.
 7. **Given** un canal deshabilitado, **When** elige «Solicitar habilitar» y confirma, **Then** se crea la solicitud.
+7b. **Given** un canal o producto **sin versiones**, **When** elige «Solicitar eliminar», **Then** ve un aviso de que la opción está en construcción y no se crea ninguna
+   solicitud.
 8. **Given** un elemento con una solicitud pendiente, **When** ve su fila, **Then** aparece la marca «cambio pendiente» (sin enlace) que, al pasar el
    cursor o enfocarla con el teclado, muestra el número de la solicitud, quién la pidió y la fecha; sus acciones de cambio están deshabilitadas con
    ese motivo.
@@ -119,7 +130,7 @@ deshabilitada; comprobar la solicitud creada en cada caso y la marca de pendient
 - **Sistema de firma no disponible**: el servicio no puede registrar la solicitud; la persona ve el aviso de llave no disponible y las acciones
   de cambio quedan deshabilitadas mientras dure.
 - **Sesión vencida** durante el envío: se renueva sola (spec 001); si no se puede, vuelve al login sin crear la solicitud.
-- **Eliminar**: un canal o un producto **no se elimina** (tenga o no flujos); la única baja es deshabilitarlo. La pantalla no ofrece eliminar.
+- **Eliminar**: el servicio todavía no permite eliminar canales ni productos (tengan o no versiones). «Solicitar eliminar» se muestra como en el prototipo, en los elementos sin versiones, pero abre un aviso «en construcción» y **no crea ninguna solicitud**; la baja efectiva es deshabilitar.
 - **Matriz grande**: con más canales o productos de los que caben en pantalla, la matriz se desplaza sin que se pierdan los encabezados de canal
   y producto.
 - **Lista vacía**: sin canales o sin productos, la pestaña muestra el estado vacío con la invitación a pedir el primero (si puede solicitar).
@@ -133,8 +144,8 @@ deshabilitada; comprobar la solicitud creada en cada caso y la marca de pendient
   ningún componente llama al servicio directamente.
 - **FR-002**: La pantalla MUST mostrar tres pestañas —Canales, Productos y Canal–producto— con el total de cada una, y recordar la pestaña
   activa mientras la persona navega dentro de la pantalla.
-- **FR-003**: Canales y Productos MUST mostrar código, nombre y habilitado, con filtro por texto (código o nombre, sin tildes ni mayúsculas) y
-  por estado, paginación y estados de carga, vacío y error con reintento.
+- **FR-003**: Canales y Productos MUST mostrar código, nombre, habilitado y **versiones** (cuántas versiones de flujo tiene; «—» si no se puede obtener), con filtro por texto (código o nombre, sin tildes ni mayúsculas) y
+  por estado, el contador «1 registro vigente» / «N registros vigentes», paginación con «Mostrando a–b de n» y estados de carga, vacío y error con reintento.
 - **FR-004**: La matriz MUST mostrar canales en filas y productos en columnas; cada celda indica si la combinación existe y está habilitada. Las
   celdas de un canal o producto deshabilitado se muestran atenuadas y no se pueden cambiar, con el motivo.
 - **FR-005**: Ver la pantalla MUST requerir la opción de perfil «Canales y productos»; pedir cambios MUST requerir además la capacidad
@@ -143,10 +154,10 @@ deshabilitada; comprobar la solicitud creada en cada caso y la marca de pendient
   habilitar y deshabilitar de canales y productos; y habilitar o deshabilitar una combinación. Tras crearla, la persona ve el número de
   solicitud y el aviso «no rige hasta su aprobación», y la tabla sigue mostrando lo vigente.
 - **FR-007**: El alta MUST validar antes de enviar: código de 1 a 4 dígitos, único en su tabla y sin otra solicitud de alta pendiente con el mismo código; nombre obligatorio de hasta 100 caracteres. El
-  código no se edita después del alta.
+  código no se edita después del alta. El alta y la edición se hacen en un **panel lateral** que entra por la derecha, como el prototipo (encabezado y pie fijos): aviso de que no rige hasta que otro aprobador lo apruebe, código, nombre, «Habilitado» (por defecto sí en el alta), «Comentario para el aprobador» (opcional, hasta 500 caracteres) y el botón «Crear solicitud de cambio»; al editar, un cambio de nombre o de «Habilitado» se pide como una sola solicitud de cambio.
 - **FR-008**: Habilitar una combinación que nunca existió MUST pedirse como alta de la combinación; si ya existe deshabilitada, como
   habilitación. Deshabilitar solo aplica a una combinación existente.
-- **FR-009**: La pantalla MUST NOT ofrecer eliminar canales ni productos; la baja es deshabilitar.
+- **FR-009**: «Solicitar eliminar» MUST mostrarse como en el prototipo (elementos sin versiones: Editar y Solicitar eliminar, más «Solicitar habilitar» si están deshabilitados; con versiones: Editar y solicitar deshabilitar o habilitar) pero MUST NOT crear ninguna solicitud: abre un aviso «en construcción» porque el servicio todavía no permite eliminar.
 - **FR-010**: Un elemento con solicitud pendiente MUST mostrar la marca «cambio pendiente» **sin enlace**, con el número de la solicitud, quién la pidió y la fecha al pasar el cursor o
   enfocarla con el teclado, y no permitir pedir otro cambio sobre él. La solicitud pendiente se identifica por el tipo de elemento y su clave (canal, producto o canal/producto), no por el texto mostrado.
 - **FR-011**: Antes de crear una solicitud de habilitar o deshabilitar, la pantalla MUST pedir confirmación con un texto que explique el
@@ -188,7 +199,7 @@ deshabilitada; comprobar la solicitud creada en cada caso y la marca de pendient
 - **SC-003**: El 100 % de los cambios pedidos desde la pantalla quedan como solicitud pendiente y ninguno cambia lo vigente antes de su
   aprobación.
 - **SC-004**: El 100 % de los elementos con solicitud pendiente muestran la marca y no admiten una segunda solicitud desde la pantalla.
-- **SC-005**: Ninguna acción de la pantalla permite eliminar un canal o un producto.
+- **SC-005**: Ninguna acción de la pantalla elimina un canal o un producto ni crea una solicitud de baja: «Solicitar eliminar» solo muestra el aviso «en construcción».
 - **SC-006**: Las tres pestañas y la matriz se pueden recorrer y operar solo con el teclado, y cada interruptor se anuncia con su canal y su
   producto.
 
@@ -197,10 +208,9 @@ deshabilitada; comprobar la solicitud creada en cada caso y la marca de pendient
 - El parámetro de formato de fecha es una configuración del propio portal (por entorno), **no** el parámetro `FORMATO_FECHA` de Maestros → Parámetros, que fija el
   formato de fechas que el motor acepta en las solicitudes de evaluación. El valor del portal es dd/MM/yyyy.
 - La opción de perfil es la que ya existe en el catálogo de 12 claves de la spec 002 para «Canales y productos»; esta spec no agrega claves.
-- La columna «Versiones» del prototipo **se quita**: el servicio no devuelve cuántas versiones de flujo tiene cada canal o producto, y como
-  nunca se eliminan, ese dato ya no decide ninguna acción. Si el equipo lo quiere ver, es un pedido al backend.
+- La columna «Versiones» se **calcula**: el listado de canales y productos no la trae, así que el adaptador suma las versiones de cada combinación (una llamada por combinación, solo al abrir la pantalla). Sin permiso de Flujos o con error, se muestra «—» y no se ofrece «Solicitar eliminar» (no se sabe si tiene versiones).
 - Hay pocos canales y productos (decenas, no miles): la pantalla trae todas las páginas del listado y filtra en el navegador.
-- La solicitud **no lleva comentario al crearla**: el servicio no tiene ese campo (solo existe al rechazar), por eso los formularios de alta y edición no lo piden.
+- El **«Comentario para el aprobador»** se pide en el formulario (opcional, hasta 500 caracteres), pero el servicio todavía no lo guarda (`POST /change-requests` no tiene ese campo; solo existe `decisionComment` al rechazar). Se pidió al backend la spec `012-comentario-solicitud-cambio`; el portal **ya lo envía** (`features.requestComment = true`); con el parámetro en `false` no lo envía y avisa debajo del campo.
 - El formulario de alta propone «habilitado» encendido; el servicio lo toma como habilitado si no se indica.
 - Las otras secciones de Maestros (Acciones, Parámetros, Catálogos y Roles) comparten la base de formularios y solicitudes; esta spec puede
   ajustar esa base, pero sus pantallas se especifican aparte.

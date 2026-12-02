@@ -1,0 +1,14 @@
+.body {
+  margin: 0 0 10px;
+  font-size: 14px;
+  &.warning {
+    padding: 8px 10px;
+    color: var(--color-warning-fg);
+    background: var(--color-warning-bg);
+  }
+}
+.notice {
+  margin: 0;
+  font-size: 12px;
+  color: var(--color-neutral-700);
+}

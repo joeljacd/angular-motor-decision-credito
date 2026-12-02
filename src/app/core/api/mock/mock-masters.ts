@@ -3,13 +3,15 @@ import { Observable } from 'rxjs';
 import { CodedEntity, ActionMaster, CatalogHeader, MastersApi, MastersSnapshot, ParameterSet, RoleMapping } from '../masters.api';
 import { MockBase } from './mock-apis';
 
+// Origen: specs/003-canales-productos/spec.md (FR-001) · tasks.md (T010)
+
 const entity = (code: string, name: string, enabled: boolean, versions: number): CodedEntity => ({ code, name, enabled, versions });
 
-const CHANNELS = [
+export const CHANNELS = [
   entity('1', 'Solicitudes Web', true, 2), entity('2', 'Agencias', true, 3), entity('3', 'Banca Móvil', true, 0),
   entity('4', 'Call Center', false, 0), entity('5', 'Corresponsales', false, 0), entity('6', 'Fuerza de ventas', true, 1),
 ];
-const PRODUCTS = [
+export const PRODUCTS = [
   entity('1', 'Auto Plan', true, 2), entity('2', 'Consumo', true, 5), entity('3', 'Microcrédito', true, 0),
   entity('4', 'Tarjeta Joven', true, 0), entity('5', 'Hipotecario', false, 0),
 ];
@@ -48,7 +50,7 @@ const PARAMETERS: ParameterSet = {
     { key: '3-2', label: '3 Banca Móvil / 2 Consumo' },
   ],
 };
-const MATRIX = ['1-1', '1-2', '2-1', '2-2', '3-2', '6-2'];
+export const MATRIX = ['1-1', '1-2', '2-1', '2-2', '3-2', '6-2'];
 
 @Injectable()
 export class MockMastersApi extends MockBase implements MastersApi {

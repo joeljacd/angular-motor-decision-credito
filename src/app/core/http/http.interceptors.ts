@@ -1,13 +1,14 @@
 import { HttpErrorResponse, HttpInterceptorFn, HttpRequest } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { catchError, map, Observable, of, switchMap, throwError } from 'rxjs';
-import { ALREADY_ENROLLED, readApiError } from '../api/api-error';
+import { ALREADY_ENROLLED, PENDING_REQUEST, readApiError } from '../api/api-error';
 import { AuthService } from '../auth/auth.service';
 import { APP_CONFIG } from '../config/app-config';
 import { ErrorFeedbackService } from './error-feedback.service';
 
 // Origen: specs/001-login/spec.md (FR-005, FR-008, FR-015) · tasks.md (T016, T017, T023)
 // Origen: specs/002-modulo-seguridad/spec.md (FR-008) · tasks.md (T041)
+// Origen: specs/003-canales-productos/spec.md (FR-012) · tasks.md (T013)
 
 /**
  * Token Bearer solo hacia la administración (`adminApiBaseUrl`), nunca hacia el servicio de identidad ni a terceros.
@@ -48,7 +49,8 @@ function withBearer(req: HttpRequest<unknown>, token: string | null): HttpReques
 /**
  * Reacciona a 401/403/409/503 de forma centralizada y relanza el error para que cada llamada decida el resto.
  * No actúa sobre el servicio de identidad ni sobre `/admin/me`: esos errores los muestra el login (FR-003, FR-005).
- * El 409 de «ya tiene alta» (`BA-SEC-ALREADY-ENROLLED`) no es un conflicto de versión: lo muestra el diálogo de alta.
+ * El 409 de «ya tiene alta» (`BA-SEC-ALREADY-ENROLLED`) no es un conflicto de versión: lo muestra el diálogo de alta. Tampoco el de «ya hay una
+ * solicitud pendiente» (`BA-CRE-3512`): su texto lo muestra quien pidió el cambio (el diálogo global tiene un texto fijo que no lo distingue).
  */
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const feedback = inject(ErrorFeedbackService);
@@ -60,7 +62,11 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
         switch (err.status) {
           case 401: feedback.unauthorized(); break;
           case 403: void feedback.forbidden(); break;
-          case 409: if (readApiError(err).code !== ALREADY_ENROLLED) void feedback.conflict(); break;
+          case 409: {
+            const code = readApiError(err).code;
+            if (code !== ALREADY_ENROLLED && code !== PENDING_REQUEST) void feedback.conflict();
+            break;
+          }
           case 503: feedback.keyUnavailable(); break;
         }
       }

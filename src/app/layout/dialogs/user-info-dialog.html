@@ -1,0 +1,25 @@
+<ui-modal-frame [flush]="true">
+  @if (me(); as m) {
+    <div class="hero">
+      <span class="avatar">{{ m.initials }}</span>
+      <div class="who">
+        <span class="who-name">{{ m.name }}</span>
+        <span class="who-pos">{{ m.jobTitle }}</span>
+      </div>
+      <button ui-button icon variant="ghost" class="x" [attr.aria-label]="i18n.t('common.close')" (click)="ref.close()">
+        <ui-icon name="x" />
+      </button>
+    </div>
+    <div class="grid">
+      @for (row of rows(); track row.k) {
+        <div class="cell">
+          <span class="k">{{ row.k }}</span>
+          <span class="v">{{ row.v }}</span>
+        </div>
+      }
+    </div>
+    <div class="foot">
+      <button ui-button variant="primary" (click)="ref.close()">{{ i18n.t('common.done') }}</button>
+    </div>
+  }
+</ui-modal-frame>

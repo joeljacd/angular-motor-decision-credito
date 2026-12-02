@@ -4,6 +4,8 @@ import { Tone } from '@core/util/tone';
 import { UiBlueprint } from '../card/blueprint.directive';
 import { UiIcon } from '../icon/icon';
 
+// Origen: specs/003-canales-productos/spec.md (FR-007, FR-014) · tasks.md (T037)
+
 let seq = 0;
 
 /**
@@ -22,7 +24,7 @@ let seq = 0;
   imports: [UiIcon],
   hostDirectives: [UiBlueprint],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '[style.padding.px]': 'flush() ? 0 : 24' },
+  host: { '[style.padding.px]': 'flush() || sheet() ? 0 : 24', '[class.sheet]': 'sheet()' },
   template: `
     @if (title() || kicker() || code() || closable()) {
     <header class="head" [id]="titleId">
@@ -60,6 +62,8 @@ export class UiModalFrame {
   readonly closable = input(false);
   /** Sin padding (para encabezados a sangre, como la ficha de usuario). */
   readonly flush = input(false);
+  /** Panel lateral (`ModalService` con `side: 'right'`): ocupa todo el alto, con encabezado y pie fijos y el cuerpo con su propio scroll. */
+  readonly sheet = input(false);
 
   protected readonly titleId = `ui-modal-title-${seq++}`;
   private readonly ref = inject(DialogRef, { optional: true });

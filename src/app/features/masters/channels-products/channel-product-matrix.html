@@ -1,0 +1,43 @@
+<div class="matrix-wrap ui-table-wrap" tabindex="0" role="region" [attr.aria-label]="'cp.tab.matrix' | t">
+  <table class="ui-table matrix">
+    <thead>
+      <tr>
+        <th scope="col" class="corner">{{ 'cp.matrix.corner' | t }}</th>
+        @for (product of products(); track product.code) {
+          <th scope="col" [class.dim]="!product.enabled">{{ product.code }} {{ product.name }}</th>
+        }
+      </tr>
+    </thead>
+    <tbody>
+      @for (channel of channels(); track channel.code) {
+        <tr>
+          <th scope="row" class="rowhead" [class.dim]="!channel.enabled">{{ channel.code }} {{ channel.name }}</th>
+          @for (product of products(); track product.code) {
+            <td>
+              <div class="cell" [class.dim]="!channel.enabled || !product.enabled">
+                <button
+                  type="button"
+                  class="switch"
+                  role="switch"
+                  [class.on]="state(channel, product) === 'on'"
+                  [attr.aria-checked]="state(channel, product) === 'on'"
+                  [attr.aria-label]="label(channel, product)"
+                  [attr.title]="title(channel, product)"
+                  [disabled]="!!blockedReason(channel, product)"
+                  (click)="request(channel, product)"
+                >
+                  <span></span>
+                </button>
+                <span class="sr-only">{{ stateLabel(channel, product) }}</span>
+                @if (pending(channel, product); as request) {
+                  <ui-pending-mark [request]="request" />
+                }
+              </div>
+            </td>
+          }
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>
+<p class="hint">{{ 'cp.matrix.hint' | t }}</p>

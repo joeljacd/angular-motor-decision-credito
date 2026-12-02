@@ -24,16 +24,15 @@ Fuentes: `ba-motor-credito-backend/docs/contratos/admin.openapi.yaml` 1.5.0, `sp
 
 ## R-3 · Cuerpo de la solicitud: sin comentario
 
-- **Decisión**: `POST /change-requests` recibe solo `{ entityType, entityKey, operation, proposedValue }` (`ChangeRequestInput`). **El contrato no tiene
-  comentario al crear**; el comentario existe solo al rechazar (`decisionComment`). El formulario de alta y de edición no pide comentario.
-- **Por qué**: el prototipo pedía un comentario que el servicio no guarda. Mandarlo sería ignorado o rechazado.
-- **Efecto en la spec**: se corrige la historia 2 (escenario 1) y el supuesto del comentario.
+- **Decisión**: `POST /change-requests` recibe `{ entityType, entityKey, operation, proposedValue }` (`ChangeRequestInput`). **El contrato todavía no tiene comentario al crear**; solo existe al rechazar (`decisionComment`). El formulario **sí lo pide** (como el prototipo) y lo envía como `comment` **solo si `features.requestComment` está activo**; mientras no, avisa que no se guarda. Se pidió al backend la spec `012-comentario-solicitud-cambio`.
+- **Por qué**: el prototipo pide un comentario que el servicio aún no guarda; mandarlo antes de tiempo podría perderse o rechazarse, y esconder el campo no sigue al prototipo.
+- **Efecto en la spec**: el comentario vuelve al formulario (R-14) y a los supuestos.
 
 | Acción en pantalla | `entityType` | `entityKey` | `operation` | `proposedValue` |
 |---|---|---|---|---|
-| Alta de canal | `CHANNEL` | código (`1`) | `CREATE` | `{ "name": "…", "active": true }` |
-| Alta de producto | `PRODUCT` | código | `CREATE` | `{ "name": "…", "active": true }` |
-| Cambio de nombre | `CHANNEL` / `PRODUCT` | código | `UPDATE` | `{ "name": "…", "active": <vigente> }` |
+| Alta de canal | `CHANNEL` | código (`1`) | `CREATE` | `{ "name": "…", "active": <Habilitado> }` |
+| Alta de producto | `PRODUCT` | código | `CREATE` | `{ "name": "…", "active": <Habilitado> }` |
+| Cambio de nombre o de «Habilitado» (Editar) | `CHANNEL` / `PRODUCT` | código | `UPDATE` | `{ "name": "…", "active": <Habilitado> }` |
 | Habilitar / deshabilitar | `CHANNEL` / `PRODUCT` | código | `ENABLE` / `DISABLE` | `null` |
 | Habilitar combinación que no existe | `CHANNEL_PRODUCT` | `canal/producto` (`1/2`) | `CREATE` | `{ "active": true }` |
 | Habilitar / deshabilitar combinación existente | `CHANNEL_PRODUCT` | `canal/producto` | `ENABLE` / `DISABLE` | `null` |
@@ -46,7 +45,7 @@ Fuentes: `ba-motor-credito-backend/docs/contratos/admin.openapi.yaml` 1.5.0, `sp
   `{ channelCode, productCode, active, rowVersion, … }`, tomados de los registros del backend (`MasterCodeRecord`, `ChannelProductRecord`). El OpenAPI
   los declara abiertos (`additionalProperties`); **se confirmaron contra el servicio de dev el 2026-12-01** (canal `1 Solicitudes Web`, producto `1 Auto Plan`, combinación `1/1`, todos con `active: true`, `rowVersion: 1` y auditoría del usuario `system`). Las fechas llegan ISO con zona (`2026-11-28T02:19:48.754939+00:00`) y `pageSize` por defecto es 50, por eso el adaptador pide 200.
 - **Por qué**: el contrato no fija los nombres; el código del backend sí, y la respuesta real lo confirma.
-- **Columna «Versiones»**: se quita; el servicio no devuelve ese conteo y, sin eliminar, ya no decide ninguna acción.
+- **Columna «Versiones»**: el listado no la trae; se calcula (R-13).
 
 ## R-5 · Detección de lo pendiente por tipo y clave
 
@@ -68,8 +67,8 @@ Fuentes: `ba-motor-credito-backend/docs/contratos/admin.openapi.yaml` 1.5.0, `sp
 
 ## R-7 · Errores del servicio
 
-- **Decisión**: `errorMessageKey` ya traduce por código (spec 002). Se agregan los de esta pantalla: `BA-CRE-3512` (409, solicitud pendiente sobre el elemento),
-  `BA-CRE-3511` (409, el elemento cambió), `BA-CRE-1201` con `details[].field` (validación; ya existe), `BA-CRE-5002` (503, ya existe).
+- **Decisión**: `errorMessageKey` ya traduce por código (spec 002). Se agrega el de esta pantalla: `BA-CRE-3512` (409, solicitud pendiente sobre el elemento);
+  `BA-CRE-3511` (409, el elemento cambió) conserva el texto de conflicto que ya existe (`sec.error.conflict`), porque también lo usan usuarios y perfiles; `BA-CRE-1201` con `details[].field` (validación; ya existe), `BA-CRE-5002` (503, ya existe).
   - **`BA-CRE-3512`** no abre el diálogo global de conflicto (el interceptor lo exceptúa, como hace con `BA-SEC-ALREADY-ENROLLED` en la spec 002): el diálogo global
     tiene un texto fijo («otro usuario modificó el elemento») que no distingue «ya hay una solicitud pendiente». El mensaje lo muestra quien pidió el cambio: el
     formulario, o el aviso de error si fue una confirmación.
@@ -127,3 +126,30 @@ Fuentes: `ba-motor-credito-backend/docs/contratos/admin.openapi.yaml` 1.5.0, `sp
   de presentación del portal; mezclarlos cambiaría el comportamiento del motor al cambiar lo que se ve.
 - **Alternativas**: (a) dejar `formatDmy` fijo — es lo que se pide quitar; (b) un parámetro del backend — no existe ese servicio y el formato de presentación es del portal; (c) el idioma del
   navegador (`toLocaleDateString`) — da formatos distintos por equipo, incumple el pedido.
+
+## R-13 · Alineación con el prototipo (2026-12-01)
+
+Se comparó la pantalla con el prototipo de diseño. Decisiones:
+
+- **Versiones**: `ChannelsProductsApi.versionCounts()` devuelve `{ channels, products }` con el número de versiones de flujo de cada código. El adaptador HTTP llama a
+  `GET /flows/{canal}/{producto}` por cada combinación (`data.versions`, todas las versiones sin importar su estado) y suma por canal y por producto; si una llamada falla
+  (por ejemplo `403` sin permiso de Flujos), el conteo queda en `null` («—») y no se ofrece «Solicitar eliminar». El simulador toma los conteos de sus datos. El almacén los carga
+  junto con los listados sin bloquear la pantalla.
+- **Acciones por fila (como el prototipo)**: habilitado con versiones → Editar y Solicitar deshabilitar; habilitado sin versiones → Editar y Solicitar eliminar; deshabilitado → Editar,
+  Solicitar eliminar (solo sin versiones) y Solicitar habilitar. Un elemento habilitado sin versiones se deshabilita desde «Editar» (casilla «Habilitado»).
+- **«Solicitar eliminar»**: el servicio no permite eliminar (`DELETE` se rechaza siempre: con versiones `BA-CRE-4302`, sin ellas operación inválida). Se muestra como en el prototipo pero
+  abre un aviso «en construcción» y no crea solicitud.
+- **Modal de alta y edición**: aviso azul «El cambio no rige hasta que otro aprobador lo apruebe.», código (bloqueado al editar), nombre y casilla «Habilitado», y el botón «Crear solicitud de
+  cambio». Editar pide `UPDATE` con `{ name, active }` (el servicio lo acepta junto); el alta pide `CREATE` con `{ name, active }`. El «Comentario para el aprobador» se pide, pero solo viaja con `features.requestComment` (R-3, R-14).
+- **Aspecto**: filtro compacto («Filtrar», «Todos los estados», «N registros vigentes»), pie «Mostrando a–b de n», columna Acciones alineada a la derecha, marca «Cambio pendiente · N» sin enlace,
+  encabezados de fila de la matriz en texto normal y celdas de elementos deshabilitados atenuadas.
+
+## R-14 · Panel lateral y comentario (2026-12-01)
+
+- **Panel lateral**: el prototipo abre «Editar» y «+ Canal» como un **panel pegado a la derecha, a todo el alto**, con entrada desde la derecha, encabezado (tipo y título) y pie
+  («Cancelar» y «Crear solicitud de cambio») fijos y el cuerpo con scroll propio. `ModalService.open` gana `side: 'right'` (posición global a la derecha y arriba, alto `100dvh`, clase
+  `ui-sheet-panel`) y `ui-modal-frame` gana `[sheet]="true"` (sin relleno ni esquinas de plano, cabecera y pie con borde); los estilos del overlay quitan el relleno y los márgenes del panel y usan
+  la animación `ui-sheet-in` que ya existía. Sirve a cualquier pantalla que lo necesite.
+- **Comentario**: campo opcional de hasta 500 caracteres (el límite que propone la spec 012 del backend). Se envía como `comment` dentro de la solicitud solo si tiene texto y
+  `features.requestComment` está activo (**activo desde el 2026-12-01**, porque el backend ya implementa la spec 012); con el parámetro apagado se avisa «Por ahora el comentario no se guarda: el servicio todavía no lo admite.». Los simuladores sí lo guardan.
+- **Backend**: `ba-motor-credito-backend/specs/012-comentario-solicitud-cambio/spec.md` (nuevo `requestComment` en la solicitud, `admin.openapi.yaml` 1.6.0, aditivo y retrocompatible).

@@ -1,0 +1,68 @@
+<ui-page-header [kicker]="'cp.kicker' | t" [title]="'cp.title' | t" [description]="'cp.description' | t">
+  @if (tab() !== 'matrix') {
+    <button ui-button variant="primary" [disabled]="!canEdit()" [attr.title]="lockReason()" (click)="openNew()">
+      {{ (tab() === 'products' ? 'cp.add.product' : 'cp.add.channel') | t }}
+    </button>
+  }
+</ui-page-header>
+
+<ng-template #actions let-row>
+  <button ui-button size="sm" variant="ghost" [disabled]="!!rowBlock(row)" [attr.title]="rowBlock(row)" (click)="edit(row)">
+    {{ 'cp.action.edit' | t }}
+  </button>
+  @if (canDelete(row)) {
+    <button ui-button size="sm" variant="danger-ghost" [disabled]="!!rowBlock(row)" [attr.title]="rowBlock(row)" (click)="remove()">
+      {{ 'cp.action.delete' | t }}
+    </button>
+  }
+  @if (!row.enabled || !canDelete(row)) {
+    <button
+      ui-button
+      size="sm"
+      [variant]="row.enabled ? 'danger-ghost' : 'ghost'"
+      [disabled]="!!rowBlock(row)"
+      [attr.title]="rowBlock(row)"
+      (click)="toggle(row)"
+    >
+      {{ (row.enabled ? 'cp.action.disable' : 'cp.action.enable') | t }}
+    </button>
+  }
+</ng-template>
+
+<ui-tabs [tabs]="tabs()" [(active)]="tab" />
+
+<div class="states" aria-live="polite">
+  @if (lists.error()) {
+    <ui-card padding="md">
+      <ui-empty-state [title]="'cp.state.error' | t">
+        <button ui-button (click)="retry()">{{ 'common.retry' | t }}</button>
+      </ui-empty-state>
+    </ui-card>
+  } @else if (!lists.loaded()) {
+    <span class="sr-only">{{ 'cp.state.loading' | t }}</span>
+    <ui-card padding="md"><ui-table-skeleton [rows]="5" /></ui-card>
+  } @else if (tab() === 'matrix') {
+    <ui-card padding="md">
+      @if (!lists.channels().length || !lists.products().length) {
+        <ui-empty-state [title]="'cp.empty.matrix' | t" />
+      } @else {
+        <app-channel-product-matrix
+          [channels]="lists.channels()"
+          [products]="lists.products()"
+          [combos]="lists.combos()"
+          [pendingOf]="pendingCombo"
+          [lockReason]="lockReason()"
+          (toggle)="toggleCombo($event)"
+        />
+      }
+    </ui-card>
+  } @else if (tab() === 'products') {
+    <ui-card padding="md">
+      <app-master-code-table [rows]="lists.products()" kind="product" [pendingOf]="pendingProduct" [versionOf]="versionOf" [rowActions]="actions" />
+    </ui-card>
+  } @else {
+    <ui-card padding="md">
+      <app-master-code-table [rows]="lists.channels()" kind="channel" [pendingOf]="pendingChannel" [versionOf]="versionOf" [rowActions]="actions" />
+    </ui-card>
+  }
+</div>

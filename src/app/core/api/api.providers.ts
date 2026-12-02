@@ -2,12 +2,14 @@ import { EnvironmentProviders, makeEnvironmentProviders } from '@angular/core';
 import { environment } from '@env/environment';
 import { AuthApi } from './auth.api';
 import { ChangeRequestsApi } from './change-requests.api';
+import { ChannelsProductsApi } from './channels-products.api';
 import { HistoryApi } from './history.api';
-import { HttpChangeRequestsApi } from './http/http-apis';
 import {
   HttpHistoryApi, HttpIntegrityApi, HttpMastersApi, HttpProfilesApi, HttpSecurityHistoryApi, HttpUsersApi, HttpWorkflowApi,
 } from './http/http-audit-security';
 import { HttpAuthApi } from './http/http-auth.api';
+import { HttpChangeRequestsApi } from './http/http-change-requests';
+import { HttpChannelsProductsApi } from './http/http-channels-products';
 import { IntegrityApi } from './integrity.api';
 import { MastersApi } from './masters.api';
 import { mockApiProviders } from './mock/mock.providers';
@@ -17,6 +19,7 @@ import { UsersApi } from './users.api';
 import { WorkflowApi } from './workflow.api';
 
 // Origen: specs/002-modulo-seguridad/spec.md (FR-001, FR-016) · tasks.md (T011)
+// Origen: specs/003-canales-productos/spec.md (FR-001, FR-006) · tasks.md (T008, T009)
 // Origen: specs/001-login/spec.md (FR-012) · tasks.md (T011, T020)
 
 /**
@@ -38,6 +41,7 @@ export function provideApis(): EnvironmentProviders {
           { provide: HistoryApi, useClass: HttpHistoryApi },
           { provide: UsersApi, useClass: HttpUsersApi },
           { provide: MastersApi, useClass: HttpMastersApi },
+          { provide: ChannelsProductsApi, useClass: HttpChannelsProductsApi },
           { provide: ProfilesApi, useClass: HttpProfilesApi },
           { provide: SecurityHistoryApi, useClass: HttpSecurityHistoryApi },
         ],

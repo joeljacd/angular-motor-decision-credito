@@ -1,0 +1,52 @@
+<ui-modal-frame [title]="i18n.t('theme.title')" [closable]="true">
+  <div class="stack">
+    <ui-form-field [label]="i18n.t('theme.mode')">
+      <ui-segmented [options]="modes()" [ngModel]="theme.mode()" (ngModelChange)="theme.setMode($event)" />
+    </ui-form-field>
+
+    <ui-form-field [label]="i18n.t('theme.preset')">
+      <div class="presets" role="radiogroup">
+        @for (p of theme.presets; track p.id) {
+          <button
+            type="button"
+            role="radio"
+            class="preset"
+            [class.active]="p.id === theme.presetId()"
+            [attr.aria-checked]="p.id === theme.presetId()"
+            (click)="theme.setPreset(p.id)"
+          >
+            <span class="swatches" aria-hidden="true">
+              <span [style.background]="swatch(p, '--color-accent')"></span>
+              <span [style.background]="swatch(p, '--color-hero')"></span>
+              <span [style.background]="swatch(p, '--color-bg')"></span>
+              <span [style.background]="swatch(p, '--color-surface')"></span>
+            </span>
+            <span class="p-name">{{ p.label }}</span>
+            @if (p.description) {
+              <span class="p-desc">{{ p.description }}</span>
+            }
+          </button>
+        }
+      </div>
+    </ui-form-field>
+
+    <ui-form-field [label]="i18n.t('theme.accent')" [hint]="i18n.t('theme.accent.help')">
+      <div class="accent">
+        <input
+          type="color"
+          [value]="theme.accent() ?? currentAccent()"
+          [attr.aria-label]="i18n.t('theme.accent')"
+          (input)="theme.setAccent($any($event.target).value)"
+        />
+        <code>{{ theme.accent() ?? currentAccent() }}</code>
+        @if (theme.accent()) {
+          <button ui-button size="sm" variant="ghost" (click)="theme.setAccent(null)">{{ i18n.t('theme.accent.reset') }}</button>
+        }
+      </div>
+    </ui-form-field>
+  </div>
+  <ng-container uiModalActions>
+    <button ui-button (click)="theme.reset()">{{ i18n.t('theme.reset') }}</button>
+    <button ui-button variant="primary" (click)="ref.close()">{{ i18n.t('common.done') }}</button>
+  </ng-container>
+</ui-modal-frame>

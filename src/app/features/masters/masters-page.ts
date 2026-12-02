@@ -1,9 +1,11 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { ActionsSection } from './actions-section';
 import { CatalogsSection } from './catalogs-section';
-import { ChannelsProductsSection } from './channels-products-section';
+import { ChannelsProductsSection } from './channels-products/channels-products-section';
 import { ParametersSection } from './parameters-section';
 import { RolesSection } from './roles-section';
+
+// Origen: specs/003-canales-productos/spec.md (FR-002, FR-014) · tasks.md (T018)
 
 /**
  * Un solo componente de ruta para las 5 secciones de Maestros; la sección llega por `data.section`

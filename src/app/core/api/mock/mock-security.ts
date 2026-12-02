@@ -4,13 +4,13 @@ import { ActiveState, Profile, User } from '../../auth/auth.models';
 import { AuthService } from '../../auth/auth.service';
 import { canDeactivateProfile, canDeactivateUser, checkProfileSave, NEW_PROFILE_ID, SecurityRuleCode, SecurityState } from '../../state/security-rules';
 import { NOW } from '../../util/clock';
-import { dmyToIso, formatDmy, formatDmyHm } from '../../util/date';
 import { ProfileDraft, ProfileSaveResult, ProfilesApi } from '../profiles.api';
 import { SecurityChangeType, SecurityEntity, SecurityHistoryApi, SecurityHistoryFilter, SecurityHistoryPage } from '../security-history.api';
 import { UserChanges, UsersApi } from '../users.api';
 import { MockApiError, MockBase } from './mock-apis';
 
 // Origen: specs/002-modulo-seguridad/spec.md (FR-004, FR-005, FR-007, FR-012, FR-013, FR-015, FR-016) · tasks.md (T010, T011, T039)
+// Origen: specs/003-canales-productos/spec.md (FR-016) · tasks.md (T025)
 
 /**
  * Base del simulador de seguridad: se comporta como el servicio propuesto (contracts/security-api.md):
@@ -38,7 +38,7 @@ abstract class MockSecurityBase extends MockBase {
 
   protected record(entity: SecurityEntity, key: string, type: SecurityChangeType, before: Record<string, unknown> | null, after: Record<string, unknown> | null): void {
     const id = Math.max(0, ...this.db.securityHistory.map((c) => Number(c.id))) + 1;
-    this.db.securityHistory.push({ id, at: formatDmyHm(this.now()), by: this.me() ?? 'system', entity, key, type, before, after });
+    this.db.securityHistory.push({ id, at: this.dates.dateTime(this.now()), by: this.me() ?? 'system', entity, key, type, before, after });
   }
 
   /** `members` de cada perfil se deriva de los usuarios (cada persona tiene un solo perfil). */
@@ -126,7 +126,7 @@ export class MockProfilesApi extends MockSecurityBase implements ProfilesApi {
       const broken = checkProfileSave(this.state(), NEW_PROFILE_ID, draft, this.me());
       if (broken) this.reject(broken);
       const id = Math.max(0, ...this.db.profiles.map((p) => p.id)) + 1;
-      const created: Profile = { id, ...this.clean(draft), status: 'active', updatedAt: formatDmy(this.now()), members: [], rowVersion: 1 };
+      const created: Profile = { id, ...this.clean(draft), status: 'active', updatedAt: this.dates.date(this.now()), members: [], rowVersion: 1 };
       this.db.profiles.push(created);
       this.record('profile', String(id), 'created', null, { code: created.code, name: created.name, options: created.options, roles: created.roles });
       return this.applyMembers(created, draft.members);
@@ -147,7 +147,7 @@ export class MockProfilesApi extends MockSecurityBase implements ProfilesApi {
       if (JSON.stringify(data(profile)) !== JSON.stringify(data(next))) this.record('profile', key, 'data', data(profile), data(next));
       if (!sameSet(profile.options, next.options)) this.record('profile', key, 'options', { options: profile.options }, { options: next.options });
       if (!sameSet(profile.roles, next.roles)) this.record('profile', key, 'roles', { roles: profile.roles }, { roles: next.roles });
-      Object.assign(profile, next, { updatedAt: formatDmy(this.now()) });
+      Object.assign(profile, next, { updatedAt: this.dates.date(this.now()) });
       profile.rowVersion++;
       return this.applyMembers(profile, draft.members);
     });
@@ -163,7 +163,7 @@ export class MockProfilesApi extends MockSecurityBase implements ProfilesApi {
       }
       if (status !== profile.status) this.record('profile', String(id), 'status', { status: profile.status }, { status });
       profile.status = status;
-      profile.updatedAt = formatDmy(this.now());
+      profile.updatedAt = this.dates.date(this.now());
       profile.rowVersion++;
       return profile;
     });
@@ -218,8 +218,8 @@ export class MockSecurityHistoryApi extends MockSecurityBase implements Security
           (c) =>
             c.entity === filter.entity &&
             (!filter.key || c.key === filter.key) &&
-            (!filter.from || dmyToIso(c.at) >= filter.from) &&
-            (!filter.to || dmyToIso(c.at) <= filter.to),
+            (!filter.from || this.dates.toIsoDay(c.at) >= filter.from) &&
+            (!filter.to || this.dates.toIsoDay(c.at) <= filter.to),
         )
         .sort((a, b) => Number(b.id) - Number(a.id));
       return { items: rows.slice((filter.page - 1) * filter.size, filter.page * filter.size), total: rows.length };

@@ -1,0 +1,32 @@
+/* El panel lateral ocupa todo el alto: la cadena de alturas llega hasta el marco. */
+:host {
+  display: block;
+  height: 100%;
+}
+.info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding: 10px 12px;
+  font-size: 13px;
+  background: var(--color-info-bg);
+  color: var(--color-info);
+}
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.err {
+  margin: 0;
+  font-size: 12px;
+  color: var(--color-error);
+}
+.dup {
+  margin: 0;
+  padding: 8px 10px;
+  font-size: 13px;
+  background: var(--color-warning-bg);
+  color: var(--color-warning-fg);
+}

@@ -1,7 +1,7 @@
 # Validación del ciclo — `003-canales-productos`
 
-- Fecha: 2026-12-01 20:54 +0000
-- Rama: `003-canales-productos` · Commit: `6f617d8`
+- Fecha: 2026-12-01 22:22 +0000
+- Rama: `003-canales-productos` · Commit: `2ec83f0`
 - Resultado: **✅ LISTA PARA IMPLEMENTAR** (0 FAIL, 0 WARN)
 
 | Estado | ID | Verificación | Detalle |
@@ -11,7 +11,7 @@
 | ✅ PASS | S2 | Sin dudas abiertas |  |
 | ✅ PASS | S3 | Sin texto de plantilla |  |
 | ✅ PASS | S4 | Se corrió /speckit-clarify |  |
-| ✅ PASS | S5 | Requisitos e historias | 20 menciones FR, 3 historias |
+| ✅ PASS | S5 | Requisitos e historias | 26 menciones FR, 3 historias |
 | ✅ PASS | S6 | Criterios de éxito medibles |  |
 | ✅ PASS | S7 | Spec sin detalles técnicos |  |
 | ✅ PASS | P1 | plan.md existe |  |
@@ -23,7 +23,7 @@
 | ✅ PASS | P5 | quickstart.md existe |  |
 | ✅ PASS | P6 | contracts/ con contenido |  |
 | ✅ PASS | T1 | tasks.md existe |  |
-| ✅ PASS | T2 | Tareas con formato | 29 tareas |
+| ✅ PASS | T2 | Tareas con formato | 40 tareas |
 | ✅ PASS | T3 | Sin texto de plantilla |  |
 | ✅ PASS | T4 | Cada tarea indica archivo |  |
 | ✅ PASS | T5 | Hay tareas de pruebas |  |

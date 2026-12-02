@@ -7,6 +7,8 @@
 import type { Environment } from './environment.model';
 
 // Origen: specs/001-login/spec.md (FR-012, FR-015) · tasks.md (T020, T023)
+// Origen: specs/003-canales-productos/spec.md (FR-016) · tasks.md (T002)
+// Origen: specs/003-canales-productos/spec.md (FR-007) · tasks.md (T038)
 
 export const environment: Environment = {
   production: true,
@@ -16,6 +18,8 @@ export const environment: Environment = {
   authBaseUrl: '/auth',
   adminApiBaseUrl: '/credits/decision-engine-admin/api/v1/admin',
   useMocks: false,
+  dateFormat: 'dd/MM/yyyy',
+  dateTimeFormat: 'dd/MM/yyyy HH:mm',
   /** Dominio de red mostrado en el login (BAMAZONAS\usuario). */
   adDomain: 'BAMAZONAS',
   /** Usuarios sugeridos en el login: solo existen con mocks. */
@@ -27,5 +31,6 @@ export const environment: Environment = {
     demoUserSwitcher: false,
     /** Simula el 503 "Llave no disponible" (edición deshabilitada). */
     simulateKeyUnavailable: false,
+    requestComment: true,
   },
 };
